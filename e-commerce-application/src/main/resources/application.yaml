@@ -2,13 +2,17 @@ spring:
   main:
     allow-circular-references: true
   datasource:
-    url: jdbc:postgresql://165.232.176.176:5444/spring_boot_audit
-    username: postgres
-    password: 9nATo#3XJIkV@%V&tvcDq6@PI01
+    url: jdbc:postgresql://localhost:5432/healthcare_db
+    username: parthvekariya
+    password:
     driver-class-name: org.postgresql.Driver
+#    url: jdbc:postgresql://165.232.176.176:5444/spring_boot_audit
+#    username: postgres
+#    password: 9nATo#3XJIkV@%V&tvcDq6@PI01
+#    driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
-      ddl-auto: none  # Can be "none", "update", "create", or "create-drop"
+      ddl-auto: update  # Can be "none", "update", "create", or "create-drop"
     database-platform: org.hibernate.dialect.PostgreSQLDialect
     show-sql: false
     properties:
