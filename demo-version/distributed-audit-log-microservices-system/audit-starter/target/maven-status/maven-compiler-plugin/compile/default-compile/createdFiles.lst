@@ -1,11 +1,11 @@
 com\safephv\audit\aspect\SafephvAuditAspect.class
 com\safephv\audit\queue\AsyncBatchAuditPublisher.class
 com\safephv\audit\annotation\Auditable.class
-com\safephv\audit\model\AuditEvent.class
-com\safephv\audit\context\TraceInfo.class
 com\safephv\audit\annotation\IgnoreAudit.class
 com\safephv\audit\context\TraceContext.class
 com\safephv\audit\filter\SafephvAuditFilter.class
-com\safephv\audit\config\SafephvAuditAutoConfiguration.class
 com\safephv\audit\config\SafephvAuditProperties.class
+com\safephv\audit\model\AuditEvent.class
+com\safephv\audit\context\TraceInfo.class
+com\safephv\audit\config\SafephvAuditAutoConfiguration.class
 com\safephv\audit\model\EventType.class

@@ -7,12 +7,12 @@ spring:
   application:
     name: auditmesh-collector
   datasource:
-    url: jdbc:postgresql://localhost:5432/auditmesh_db
-    username: postgres
-    password: postgrespassword
-    driver-class-name: org.postgresql.Driver
+    url: jdbc:mysql://localhost:3306/safephv_audit_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: root
+    password: root
+    driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
-    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    database-platform: org.hibernate.dialect.MySQL8Dialect
     hibernate:
       ddl-auto: update
     show-sql: false
@@ -24,4 +24,4 @@ spring:
 
 logging:
   level:
-    com.auditmesh.collector: INFO
+    com.safephv.collector: INFO

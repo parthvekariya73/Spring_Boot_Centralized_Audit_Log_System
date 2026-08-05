@@ -1,4 +1,4 @@
-package com.safephv.demo.service;
+package com.demo.service;
 
 import com.safephv.audit.annotation.Auditable;
 import org.springframework.stereotype.Service;

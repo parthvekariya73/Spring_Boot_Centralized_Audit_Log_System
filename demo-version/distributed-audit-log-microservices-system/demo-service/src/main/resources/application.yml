@@ -4,7 +4,7 @@ server:
 safephv:
   audit:
     enabled: true
-    application-name: safephv-order-service
+    application-name: order-service
     instance-id: order-instance-01
     collector-url: http://localhost:8085
     batch-size: 50

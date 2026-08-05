@@ -1,7 +1,7 @@
-package com.safephv.demo.controller;
+package com.demo.controller;
 
 import com.safephv.audit.annotation.Auditable;
-import com.safephv.demo.service.OrderService;
+import com.demo.service.OrderService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
