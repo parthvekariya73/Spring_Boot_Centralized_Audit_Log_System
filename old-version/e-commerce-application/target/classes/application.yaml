@@ -1,0 +1,42 @@
+spring:
+  main:
+    allow-circular-references: true
+  datasource:
+    url: jdbc:postgresql://165.232.176.176:5444/spring_boot_audit
+    username: postgres
+    password: 9nATo#3XJIkV@%V&tvcDq6@PI01
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: none  # Can be "none", "update", "create", or "create-drop"
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    show-sql: false
+    properties:
+      hibernate:
+        jdbc:
+          lob:
+            non_contextual_creation: true
+        format_sql: false
+    open-in-view: false  # Optional, for controlling lazy loading
+
+
+server:
+  port: 8082
+
+audit:
+  service: true             # IS SERVICE ARE AUDITABLE
+  repository: true          # IS REPOSITORY ARE AUDITABLE
+  controller: true          # IS CONTROLLER ARE AUDITABLE
+  exception: true          # IS EXCEPTION ARE AUDITABLE
+  component: true          # IS COMPONENT ARE AUDITABLE
+  strategy: database
+  async : true
+  application-name: e-commerce
+  application-version: 1.0.0
+
+
+logging:
+  file:
+    name: C://logs//application.log
+
+

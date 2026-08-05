@@ -1,0 +1,15 @@
+com\safephv\collector\SafephvAuditCollectorApplication.class
+com\safephv\collector\repository\AuditSpanRepository.class
+com\safephv\collector\entity\AuditTrace.class
+com\safephv\collector\dto\TraceTreeDto.class
+com\safephv\collector\controller\AuditQueryController.class
+com\safephv\collector\service\AuditCollectorService.class
+com\safephv\collector\dto\SearchRequestDto.class
+com\safephv\collector\repository\ApplicationInstanceRepository.class
+com\safephv\collector\service\AuditCollectorServiceImpl.class
+com\safephv\collector\repository\AuditTraceRepository.class
+com\safephv\collector\dto\SpanNodeDto.class
+com\safephv\collector\dto\AuditEventDto.class
+com\safephv\collector\entity\AuditSpan.class
+com\safephv\collector\entity\ApplicationInstanceEntity.class
+com\safephv\collector\controller\AuditIngestionController.class

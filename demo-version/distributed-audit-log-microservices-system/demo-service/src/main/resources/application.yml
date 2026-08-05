@@ -1,0 +1,11 @@
+server:
+  port: 8086
+
+safephv:
+  audit:
+    enabled: true
+    application-name: safephv-order-service
+    instance-id: order-instance-01
+    collector-url: http://localhost:8085
+    batch-size: 50
+    flush-interval-ms: 250

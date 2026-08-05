@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SafePHV Audit Trail Explorer</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="logo">
+        <div class="logo-icon">⚡</div>
+        <div class="logo-text">
+          <span class="brand">SafePHV</span>
+          <span class="sub">Audit Explorer</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <button class="nav-item active" id="navTracesBtn" onclick="switchView('traces')">
+          <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path></svg>
+          <span>Traces & Requests</span>
+        </button>
+        <button class="nav-item" id="navInstancesBtn" onclick="switchView('instances')">
+          <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+          <span>Microservices & Instances</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="collector-status">
+          <span class="status-dot green"></span>
+          <span id="backendStatus">Collector: Port 8085</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <header class="top-header">
+        <h1 id="pageTitle">Distributed Trace Logs</h1>
+        <button class="btn btn-primary" onclick="loadTraces()">
+          <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+          Refresh Data
+        </button>
+      </header>
+
+      <!-- View 1: Traces & Filter List -->
+      <section id="tracesView" class="view-section active">
+        <!-- Search Filter Card -->
+        <div class="card filter-card">
+          <div class="filter-grid">
+            <div class="input-group">
+              <label>Application Name</label>
+              <input type="text" id="filterAppName" placeholder="e.g. order-service">
+            </div>
+            <div class="input-group">
+              <label>HTTP Method</label>
+              <select id="filterMethod">
+                <option value="">ALL</option>
+                <option value="GET">GET</option>
+                <option value="POST">POST</option>
+                <option value="PUT">PUT</option>
+                <option value="DELETE">DELETE</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label>URL Path Contains</label>
+              <input type="text" id="filterUrl" placeholder="e.g. /orders">
+            </div>
+            <div class="input-group">
+              <label>Status Code</label>
+              <input type="number" id="filterStatusCode" placeholder="e.g. 200, 500">
+            </div>
+            <div class="input-group">
+              <label>Min Duration (ms)</label>
+              <input type="number" id="filterMinDuration" placeholder="0">
+            </div>
+            <div class="input-group filter-actions">
+              <button class="btn btn-primary" onclick="loadTraces()">Apply Filters</button>
+              <button class="btn btn-secondary" onclick="resetFilters()">Reset</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Traces Data Table -->
+        <div class="card table-card">
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Method</th>
+                  <th>URL Path</th>
+                  <th>Status</th>
+                  <th>Duration</th>
+                  <th>Application</th>
+                  <th>Instance ID</th>
+                  <th>Timestamp</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="tracesTableBody">
+                <tr>
+                  <td colspan="8" class="text-center">Loading traces from collector...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- View 2: Application Instances List -->
+      <section id="instancesView" class="view-section">
+        <div class="card">
+          <h3>Active Registered Microservice Instances</h3>
+          <div class="table-responsive" style="margin-top: 15px;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Application Name</th>
+                  <th>Instance ID</th>
+                  <th>Environment</th>
+                  <th>Last Heartbeat</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="instancesTableBody">
+                <tr>
+                  <td colspan="5" class="text-center">Loading instances...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Modal / Detail Overlay for Trace Execution Tree -->
+      <div id="treeModal" class="modal-overlay">
+        <div class="modal-card">
+          <div class="modal-header">
+            <div>
+              <h2 id="modalTraceTitle">Execution Trace Detail</h2>
+              <p id="modalTraceSub" class="text-muted"></p>
+            </div>
+            <button class="close-btn" onclick="closeModal()">✕</button>
+          </div>
+          <div class="modal-body">
+            <div id="treeContent" class="tree-wrapper">
+              <!-- Waterfall / Call Tree generated here -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

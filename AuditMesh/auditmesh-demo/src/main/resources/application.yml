@@ -1,0 +1,12 @@
+server:
+  port: 8086
+
+auditmesh:
+  audit:
+    enabled: true
+    application-name: auditmesh-order-service
+    instance-id: order-instance-01
+    environment: dev
+    collector-url: http://localhost:8085
+    batch-size: 50
+    flush-interval-ms: 250
