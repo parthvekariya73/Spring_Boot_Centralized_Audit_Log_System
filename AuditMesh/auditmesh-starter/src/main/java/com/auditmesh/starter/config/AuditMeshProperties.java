@@ -1,44 +1,94 @@
 package com.auditmesh.starter.config;
 
+import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
+/**
+ * AuditMesh v2 Configuration Properties.
+ * Prefix: {@code auditmesh.audit}
+ */
+@Data
 @ConfigurationProperties(prefix = "auditmesh.audit")
 public class AuditMeshProperties {
 
+    // ─── Core ────────────────────────────────────────────────────────────────
+    /** Enable or disable AuditMesh auditing entirely. */
     private boolean enabled = true;
+
+    /** Logical name of this microservice (e.g. order-service). */
     private String applicationName = "auditmesh-service";
+
+    /** Application semantic version. */
+    private String applicationVersion = "1.0.0";
+
+    /** Unique instance/node ID. Auto-generated if not configured. */
     private String instanceId = UUID.randomUUID().toString().substring(0, 8);
+
+    /** Deployment environment label (dev, staging, prod). */
     private String environment = "dev";
+
+    // ─── Collector / Transport ────────────────────────────────────────────────
+    /** Base URL of the AuditMesh Collector service. */
     private String collectorUrl = "http://localhost:8085";
 
-    private int queueCapacity = 10000;
-    private int batchSize = 100;
+    /**
+     * Transport mode: {@code HTTP} (default) or {@code KAFKA}.
+     * Use KAFKA for higher-throughput, decoupled delivery.
+     */
+    private TransportMode transport = TransportMode.HTTP;
+
+    /** Kafka topic name (used only when transport=KAFKA). */
+    private String kafkaTopic = "auditmesh-events";
+
+    /** Kafka bootstrap servers (used only when transport=KAFKA). */
+    private String kafkaBootstrapServers = "localhost:9092";
+
+    // ─── Ring Buffer / Queue ─────────────────────────────────────────────────
+    /** Disruptor ring buffer capacity (must be a power of 2). */
+    private int ringBufferSize = 16384;
+
+    /** Max events drained per HTTP flush batch. */
+    private int batchSize = 200;
+
+    /** Interval (ms) between background flush cycles. */
     private long flushIntervalMs = 500;
 
-    // Getters and Setters
-    public boolean isEnabled() { return enabled; }
-    public void setEnabled(boolean enabled) { this.enabled = enabled; }
+    // ─── Body Capture ─────────────────────────────────────────────────────────
+    /** Capture the HTTP request body. Avoid for high-throughput endpoints. */
+    private boolean captureRequestBody = false;
 
-    public String getApplicationName() { return applicationName; }
-    public void setApplicationName(String applicationName) { this.applicationName = applicationName; }
+    /** Capture the HTTP response body. Avoid for large binary responses. */
+    private boolean captureResponseBody = false;
 
-    public String getInstanceId() { return instanceId; }
-    public void setInstanceId(String instanceId) { this.instanceId = instanceId; }
+    /** Maximum request/response body size to capture (in bytes). Larger bodies are truncated. */
+    private int maxBodySizeBytes = 10_240; // 10 KB
 
-    public String getEnvironment() { return environment; }
-    public void setEnvironment(String environment) { this.environment = environment; }
+    // ─── Filtering ────────────────────────────────────────────────────────────
+    /**
+     * URI path prefixes to exclude from auditing.
+     * Defaults include actuator, swagger, and health check paths.
+     */
+    private List<String> excludePatterns = new ArrayList<>(List.of(
+            "/actuator", "/swagger", "/v3/api-docs", "/favicon.ico", "/health"
+    ));
 
-    public String getCollectorUrl() { return collectorUrl; }
-    public void setCollectorUrl(String collectorUrl) { this.collectorUrl = collectorUrl; }
+    // ─── Heartbeat ────────────────────────────────────────────────────────────
+    /** Enable periodic heartbeat to register this instance with the collector. */
+    private boolean heartbeatEnabled = true;
 
-    public int getQueueCapacity() { return queueCapacity; }
-    public void setQueueCapacity(int queueCapacity) { this.queueCapacity = queueCapacity; }
+    /** Heartbeat interval in milliseconds. */
+    private long heartbeatIntervalMs = 30000;
 
-    public int getBatchSize() { return batchSize; }
-    public void setBatchSize(int batchSize) { this.batchSize = batchSize; }
+    /** Heartbeat interval in seconds. */
+    private long heartbeatIntervalSeconds = 30;
 
-    public long getFlushIntervalMs() { return flushIntervalMs; }
-    public void setFlushIntervalMs(long flushIntervalMs) { this.flushIntervalMs = flushIntervalMs; }
+    // ─── Transport Enum ───────────────────────────────────────────────────────
+    public enum TransportMode {
+        HTTP, KAFKA
+    }
 }
+

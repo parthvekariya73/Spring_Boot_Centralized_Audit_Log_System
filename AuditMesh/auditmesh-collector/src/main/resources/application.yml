@@ -1,27 +1,133 @@
-server:
-  port: 8085
-  servlet:
-    context-path: /
-
-spring:
+﻿spring:
   application:
     name: auditmesh-collector
+
+  # ── Database ───────────────────────────────────────────────────────────────
   datasource:
-    url: jdbc:mysql://localhost:3306/safephv_audit_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-    username: root
-    password: root
-    driver-class-name: com.mysql.cj.jdbc.Driver
+#     url: ${DB_URL:jdbc:postgresql://localhost:5432/auditmesh_db}
+#     username: ${DB_USERNAME:auditmesh}
+#     password: ${DB_PASSWORD:auditmesh}
+    url: ${DB_URL:jdbc:postgresql://165.232.176.176:5444/spring_boot_audit}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:9nATo#3XJIkV@%V&tvcDq6@PI01}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      minimum-idle: 5
+      maximum-pool-size: 20
+      idle-timeout: 30000
+      pool-name: AuditMeshHikariPool
+      connection-timeout: 20000
+      max-lifetime: 1800000
+
+  # ── JPA ───────────────────────────────────────────────────────────────────
   jpa:
-    database-platform: org.hibernate.dialect.MySQL8Dialect
+    database: postgresql
     hibernate:
-      ddl-auto: update
-    show-sql: false
+      ddl-auto: validate          # v2 uses schema.sql for schema management
     properties:
       hibernate:
         jdbc:
-          batch_size: 500
-          order_inserts: true
+          batch_size: 500          # Bulk inserts in batches of 500
+          batch_versioned_data: true
+        order_inserts: true
+        order_updates: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: false
+        show_sql: false
+    open-in-view: false
 
+  # ── Schema Init ───────────────────────────────────────────────────────────
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+      continue-on-error: true      # Schema already exists on restart
+
+  # ── Kafka (optional transport) ────────────────────────────────────────────
+  kafka:
+    bootstrap-servers: ${KAFKA_SERVERS:localhost:9092}
+    consumer:
+      group-id: auditmesh-collector
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.auditmesh.*"
+    enabled: ${KAFKA_ENABLED:false}   # Set to true to activate Kafka ingestion
+
+  # ── Scheduling ────────────────────────────────────────────────────────────
+  task:
+    scheduling:
+      pool:
+        size: 2
+
+# ── Server ────────────────────────────────────────────────────────────────
+server:
+  port: ${PORT:8085}
+  compression:
+    enabled: true
+    mime-types: application/json,text/plain
+  servlet:
+    context-path: /
+
+# ── Actuator ──────────────────────────────────────────────────────────────
+management:
+  server:
+    port: 8085
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
+# ── SpringDoc / Swagger ────────────────────────────────────────────────────
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+  api-docs:
+    path: /v3/api-docs
+
+# ── Logging ───────────────────────────────────────────────────────────────
 logging:
   level:
-    com.safephv.collector: INFO
+    com.auditmesh: ${LOG_LEVEL:INFO}
+    org.springframework.web: WARN
+    org.hibernate.SQL: WARN
+
+---
+# ── DEV profile ───────────────────────────────────────────────────────────
+spring:
+  config:
+    activate:
+      on-profile: dev
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        show_sql: true
+        format_sql: true
+logging:
+  level:
+    com.auditmesh: DEBUG
+
+---
+# ── PROD profile ──────────────────────────────────────────────────────────
+spring:
+  config:
+    activate:
+      on-profile: prod
+  jpa:
+    hibernate:
+      ddl-auto: validate
+logging:
+  level:
+    com.auditmesh: INFO

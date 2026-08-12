@@ -1,38 +1,35 @@
 package com.auditmesh.collector.dto;
 
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.time.Instant;
+
+/**
+ * AuditMesh v2 — Advanced search request DTO.
+ *
+ * <p>Supports all v1 filters plus new v2 additions:
+ * date range, min/max duration, environment, instance ID filters.
+ */
+@Data
+@NoArgsConstructor
 public class SearchRequestDto {
-    private String applicationName;
-    private String httpMethod;
-    private String url;
+    private String  applicationName;
+    private String  instanceId;
+    private String  environment;
+    private String  httpMethod;
+    private String  url;
     private Integer statusCode;
-    private Long minDurationMs;
-    private Long maxDurationMs;
+    private Integer statusCodeMin; // e.g. 400 to catch all 4xx
+    private Integer statusCodeMax; // e.g. 499
+    private Long    minDurationMs;
+    private Long    maxDurationMs;
+    private Instant fromDate;
+    private Instant toDate;
 
-    private int page = 0;
-    private int size = 25;
-
-    // Getters and Setters
-    public String getApplicationName() { return applicationName; }
-    public void setApplicationName(String applicationName) { this.applicationName = applicationName; }
-
-    public String getHttpMethod() { return httpMethod; }
-    public void setHttpMethod(String httpMethod) { this.httpMethod = httpMethod; }
-
-    public String getUrl() { return url; }
-    public void setUrl(String url) { this.url = url; }
-
-    public Integer getStatusCode() { return statusCode; }
-    public void setStatusCode(Integer statusCode) { this.statusCode = statusCode; }
-
-    public Long getMinDurationMs() { return minDurationMs; }
-    public void setMinDurationMs(Long minDurationMs) { this.minDurationMs = minDurationMs; }
-
-    public Long getMaxDurationMs() { return maxDurationMs; }
-    public void setMaxDurationMs(Long maxDurationMs) { this.maxDurationMs = maxDurationMs; }
-
-    public int getPage() { return page; }
-    public void setPage(int page) { this.page = page; }
-
-    public int getSize() { return size; }
-    public void setSize(int size) { this.size = size; }
+    // Pagination & sorting
+    private int    page    = 0;
+    private int    size    = 25;
+    private String sortBy  = "createdAt";
+    private String sortDir = "DESC";
 }

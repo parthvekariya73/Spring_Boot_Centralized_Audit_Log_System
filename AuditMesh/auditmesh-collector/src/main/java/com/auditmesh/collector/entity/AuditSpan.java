@@ -1,16 +1,43 @@
 package com.auditmesh.collector.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.*;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
-import javax.persistence.*;
 import java.time.Instant;
 
+/**
+ * AuditMesh v2 — Method execution span entity.
+ *
+ * <p>New in v2 (from old-version merger):
+ * <ul>
+ *   <li>{@code functionType} — CONTROLLER, SERVICE, REPOSITORY, COMPONENT</li>
+ *   <li>{@code businessRequestType} — business marker (from old-version BusinessRequest)</li>
+ *   <li>{@code packagePath} — full package of the declaring class</li>
+ *   <li>{@code returnType} — return type simple name</li>
+ *   <li>{@code exceptionStackTrace} — condensed stack trace for errors</li>
+ * </ul>
+ */
 @Entity
-@Table(name = "audit_span")
+@Table(
+    name = "audit_span",
+    indexes = {
+        @Index(name = "idx_as_trace_id",    columnList = "trace_id"),
+        @Index(name = "idx_as_parent_span", columnList = "parent_span_id"),
+        @Index(name = "idx_as_event_type",  columnList = "event_type"),
+        @Index(name = "idx_as_class",       columnList = "class_name"),
+        @Index(name = "idx_as_method",      columnList = "method_name"),
+        @Index(name = "idx_as_func_type",   columnList = "function_type"),
+        @Index(name = "idx_as_created_at",  columnList = "created_at")
+    }
+)
+@Data
+@NoArgsConstructor
 public class AuditSpan {
 
     @Id
-    @Column(name = "span_id", length = 64)
+    @Column(name = "span_id", length = 64, nullable = false)
     private String spanId;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -24,72 +51,49 @@ public class AuditSpan {
     @Column(name = "event_type", nullable = false, length = 30)
     private String eventType;
 
-    @Column(name = "class_name", length = 255)
+    // ── Method Info ────────────────────────────────────────────────────────────
+    @Column(name = "function_type", length = 50)
+    private String functionType; // CONTROLLER | SERVICE | REPOSITORY | COMPONENT
+
+    @Column(name = "business_request_type", length = 100)
+    private String businessRequestType;
+
+    @Column(name = "class_name", length = 300)
     private String className;
 
-    @Column(name = "method_name", length = 150)
+    @Column(name = "package_path", length = 500)
+    private String packagePath;
+
+    @Column(name = "method_name", length = 200)
     private String methodName;
 
+    @Column(name = "return_type", length = 255)
+    private String returnType;
+
+    // ── Payload ────────────────────────────────────────────────────────────────
     @Column(name = "arguments_json", columnDefinition = "TEXT")
     private String argumentsJson;
 
     @Column(name = "response_json", columnDefinition = "TEXT")
     private String responseJson;
 
-    @Column(name = "exception_class", length = 255)
+    // ── Exception ──────────────────────────────────────────────────────────────
+    @Column(name = "exception_class", length = 300)
     private String exceptionClass;
 
     @Column(name = "exception_message", columnDefinition = "TEXT")
     private String exceptionMessage;
 
+    @Column(name = "exception_stack_trace", columnDefinition = "TEXT")
+    private String exceptionStackTrace;
+
+    // ── Timing ────────────────────────────────────────────────────────────────
     @Column(name = "duration_ms")
     private Long durationMs;
 
     @Column(name = "duration_nanos")
     private Long durationNanos;
 
-    @Column(name = "created_at")
+    @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
-
-    public AuditSpan() {}
-
-    // Getters and Setters
-    public String getSpanId() { return spanId; }
-    public void setSpanId(String spanId) { this.spanId = spanId; }
-
-    public AuditTrace getTrace() { return trace; }
-    public void setTrace(AuditTrace trace) { this.trace = trace; }
-
-    public String getParentSpanId() { return parentSpanId; }
-    public void setParentSpanId(String parentSpanId) { this.parentSpanId = parentSpanId; }
-
-    public String getEventType() { return eventType; }
-    public void setEventType(String eventType) { this.eventType = eventType; }
-
-    public String getClassName() { return className; }
-    public void setClassName(String className) { this.className = className; }
-
-    public String getMethodName() { return methodName; }
-    public void setMethodName(String methodName) { this.methodName = methodName; }
-
-    public String getArgumentsJson() { return argumentsJson; }
-    public void setArgumentsJson(String argumentsJson) { this.argumentsJson = argumentsJson; }
-
-    public String getResponseJson() { return responseJson; }
-    public void setResponseJson(String responseJson) { this.responseJson = responseJson; }
-
-    public String getExceptionClass() { return exceptionClass; }
-    public void setExceptionClass(String exceptionClass) { this.exceptionClass = exceptionClass; }
-
-    public String getExceptionMessage() { return exceptionMessage; }
-    public void setExceptionMessage(String exceptionMessage) { this.exceptionMessage = exceptionMessage; }
-
-    public Long getDurationMs() { return durationMs; }
-    public void setDurationMs(Long durationMs) { this.durationMs = durationMs; }
-
-    public Long getDurationNanos() { return durationNanos; }
-    public void setDurationNanos(Long durationNanos) { this.durationNanos = durationNanos; }
-
-    public Instant getCreatedAt() { return createdAt; }
-    public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
 }

@@ -1,14 +1,12 @@
 package com.auditmesh.starter.annotation;
 
-import java.lang.annotation.ElementType;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
+import java.lang.annotation.*;
 
 /**
- * Excludes a method or class from being audited by AuditMesh.
+ * Excludes a specific method from AuditMesh tracing even when the enclosing class
+ * is annotated with {@link Auditable}.
  */
-@Target({ElementType.TYPE, ElementType.METHOD})
+@Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
-public @interface IgnoreAudit {
-}
+@Documented
+public @interface IgnoreAudit {}

@@ -1,81 +1,106 @@
 package com.auditmesh.collector.entity;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
+/**
+ * AuditMesh v2 — Root HTTP trace entity.
+ *
+ * <p>Every incoming HTTP request intercepted by an auditmesh-starter creates one
+ * AuditTrace. Related method execution spans are stored as {@link AuditSpan} children.
+ *
+ * <p>New in v2:
+ * <ul>
+ *   <li>{@code requestBody} / {@code responseBody} — optional captured bodies</li>
+ *   <li>{@code userAgent} / {@code referer} — HTTP headers</li>
+ *   <li>{@code applicationVersion} — semantic versioning</li>
+ *   <li>{@code tags} — JSONB map for custom metadata</li>
+ *   <li>{@code errorCount} — pre-computed error count for analytics</li>
+ * </ul>
+ */
 @Entity
-@Table(name = "audit_trace")
+@Table(
+    name = "audit_trace",
+    indexes = {
+        @Index(name = "idx_at_app_name",    columnList = "application_name"),
+        @Index(name = "idx_at_status",      columnList = "status_code"),
+        @Index(name = "idx_at_created_at",  columnList = "created_at DESC"),
+        @Index(name = "idx_at_instance_id", columnList = "instance_id"),
+        @Index(name = "idx_at_env",         columnList = "environment"),
+        @Index(name = "idx_at_duration",    columnList = "duration_ms"),
+        @Index(name = "idx_at_method",      columnList = "http_method")
+    }
+)
+@Data
+@NoArgsConstructor
 public class AuditTrace {
 
     @Id
-    @Column(name = "trace_id", length = 64)
+    @Column(name = "trace_id", length = 64, nullable = false)
     private String traceId;
 
-    @Column(name = "application_name", nullable = false, length = 100)
+    @Column(name = "application_name", nullable = false, length = 150)
     private String applicationName;
 
-    @Column(name = "instance_id", nullable = false, length = 100)
+    @Column(name = "application_version", length = 100)
+    private String applicationVersion;
+
+    @Column(name = "instance_id", nullable = false, length = 150)
     private String instanceId;
 
     @Column(name = "environment", length = 50)
-    private String environment;
+    private String environment = "dev";
 
+    // ── HTTP Fields ────────────────────────────────────────────────────────────
     @Column(name = "http_method", length = 10)
     private String httpMethod;
 
-    @Column(name = "url", length = 500)
+    @Column(name = "url", length = 1000)
     private String url;
 
-    @Column(name = "client_ip", length = 50)
+    @Column(name = "client_ip", length = 100)
     private String clientIp;
+
+    @Column(name = "user_agent", length = 500)
+    private String userAgent;
+
+    @Column(name = "referer", length = 500)
+    private String referer;
 
     @Column(name = "status_code")
     private Integer statusCode;
 
+    @Column(name = "request_body", columnDefinition = "TEXT")
+    private String requestBody;
+
+    @Column(name = "response_body", columnDefinition = "TEXT")
+    private String responseBody;
+
+    // ── Timing ─────────────────────────────────────────────────────────────────
     @Column(name = "duration_ms")
     private Long durationMs;
 
-    @Column(name = "created_at")
+    @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
+    // ── Analytics Fields ───────────────────────────────────────────────────────
+    @Column(name = "error_count")
+    private Integer errorCount = 0;
+
+    // ── Custom Tags (JSONB) ────────────────────────────────────────────────────
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "tags", columnDefinition = "jsonb")
+    private Map<String, String> tags;
+
+    // ── Relationships ──────────────────────────────────────────────────────────
     @OneToMany(mappedBy = "trace", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<AuditSpan> spans = new ArrayList<>();
-
-    public AuditTrace() {}
-
-    // Getters and Setters
-    public String getTraceId() { return traceId; }
-    public void setTraceId(String traceId) { this.traceId = traceId; }
-
-    public String getApplicationName() { return applicationName; }
-    public void setApplicationName(String applicationName) { this.applicationName = applicationName; }
-
-    public String getInstanceId() { return instanceId; }
-    public void setInstanceId(String instanceId) { this.instanceId = instanceId; }
-
-    public String getEnvironment() { return environment; }
-    public void setEnvironment(String environment) { this.environment = environment; }
-
-    public String getHttpMethod() { return httpMethod; }
-    public void setHttpMethod(String httpMethod) { this.httpMethod = httpMethod; }
-
-    public String getUrl() { return url; }
-    public void setUrl(String url) { this.url = url; }
-
-    public String getClientIp() { return clientIp; }
-    public void setClientIp(String clientIp) { this.clientIp = clientIp; }
-
-    public Integer getStatusCode() { return statusCode; }
-    public void setStatusCode(Integer statusCode) { this.statusCode = statusCode; }
-
-    public Long getDurationMs() { return durationMs; }
-    public void setDurationMs(Long durationMs) { this.durationMs = durationMs; }
-
-    public Instant getCreatedAt() { return createdAt; }
-    public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
-
-    public List<AuditSpan> getSpans() { return spans; }
-    public void setSpans(List<AuditSpan> spans) { this.spans = spans; }
 }

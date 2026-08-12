@@ -1,101 +1,65 @@
-# ⚡ AuditMesh: High-Performance Distributed Audit Logging & Tracing Platform
+# AuditMesh v2 — Enterprise Distributed Audit Logging & Observability System
 
-[![Build Status](https://img.shields.io/badge/build-passing-brightgreen.svg)](https://github.com/)
-[![Java Version](https://img.shields.io/badge/java-17%2B-blue.svg)](https://www.oracle.com/java/)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-2.7%2B%20%7C%203.x-green.svg)](https://spring.io/projects/spring-boot)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-
-**AuditMesh** is a lightweight, non-blocking, distributed audit logging and execution tracing platform designed for modern microservice architectures.
+AuditMesh v2 is a high-performance, non-blocking distributed audit logging, tracing, and analytics platform built for Spring Boot microservices.
 
 ---
 
-## ✨ Features
+## 🌟 Key Features in Version 2
 
-- **⚡ Zero Request Latency (< 1ms Overhead)**: Uses background thread batching via a ring queue to publish events without blocking incoming HTTP requests.
-- **🌲 Hierarchical Waterfall Traces**: Automatically tracks execution call trees (`TraceId`, `SpanId`, `ParentSpanId`) across controllers, services, and methods.
-- **📊 Relational Database Storage**: High-performance PostgreSQL DDL schema indexed for instant query filtering on microservices, HTTP methods, URLs, status codes, and execution duration.
-- **🎨 Glassmorphic Explorer Dashboard**: Includes a responsive web interface featuring a trace search grid, microservice instance monitoring, and a waterfall execution call tree modal.
-- **☕ Java 17 LTS Ready**: Built on Spring Boot AutoConfiguration for seamless one-line integration via `@Auditable`.
-
----
-
-## 🏗️ System Architecture
-
-```
-                               ┌────────────────────────────────┐
-                               │  AuditMesh Dashboard (UI)      │
-                               └───────────────▲────────────────┘
-                                               │ (REST Search API)
-                               ┌───────────────┴────────────────┐
-                               │ AuditMesh Collector (Port 8085)│
-                               └───────────────▲────────────────┘
-                                               │ (Async Batch POST)
-        ┌──────────────────────────────────────┴──────────────────────────────────────┐
-        │                                                                             │
-┌───────┴─────────────┐                                                       ┌───────┴─────────────┐
-│ Microservice A      │                                                       │ Microservice B      │
-│ (auditmesh-starter) │                                                       │ (auditmesh-starter) │
-└─────────────────────┘                                                       └─────────────────────┘
-```
+- **⚡ Zero-Latency Overhead**: Asynchronous ring-buffer batch publishing — application thread is never blocked.
+- **🏷️ Smart Annotation Model**:
+  - `@AuditableClass`: Class-level coverage with automatic method categorization (`FunctionType`).
+  - `@BusinessRequest`: Transcendent business operation tracking across microservice calls.
+  - `@NotAuditableFunction`: Method-level opt-out for noisy helper methods.
+- **📊 Modern Dashboard v2**: Built with React 19, Vite, TailwindCSS v4, and Recharts. Features dark glassmorphism styling, live clock, auto-refresh, and light mode toggle.
+- **🌿 Hierarchical Trace Waterfall**: Trace correlation with parent-child span trees, execution duration metrics, exception details, and argument/response JSON inspection.
+- **📈 Analytics Engine**: Error rate timelines, slowest & busiest endpoints, response time histograms, and latency distribution charts.
+- **📁 Async Bulk Log Import**: Multipart upload for JSON_BATCH, legacy pipe-delimited logs, and CSV files with real-time job status polling.
+- **💓 Heartbeat & Instance Health**: Automatic microservice instance registration, heartbeat tracking, and stale node detection.
 
 ---
 
-## 🚀 Quickstart
+## 📖 Step-by-Step Guide & Documentation
 
-### 1. Add `auditmesh-starter` to your microservice (`pom.xml`)
-```xml
-<dependency>
-    <groupId>com.auditmesh</groupId>
-    <artifactId>auditmesh-starter</artifactId>
-    <version>1.0.0</version>
-</dependency>
-```
+For full setup, database initialization, running the collector & dashboard, and testing with the demo microservice, see the comprehensive guide:
 
-### 2. Configure `application.yml`
-```yaml
-auditmesh:
-  audit:
-    enabled: true
-    application-name: order-service
-    instance-id: order-instance-01
-    environment: dev
-    collector-url: http://localhost:8085
-```
+👉 **[AuditMesh v2 Getting Started & Testing Guide](docs/v2_getting_started_and_testing_guide.md)**
 
-### 3. Annotate Controllers & Services
-```java
-@RestController
-@RequestMapping("/orders")
-@Auditable
-public class OrderController {
-    // AuditMesh automatically records request payloads, durations, and nested method calls!
-}
+---
+
+## 🚀 Quick Launch Summary
+
+```bash
+# 1. Build project
+cd AuditMesh
+mvn clean install -DskipTests
+
+# 2. Start Collector (Port 8085)
+cd auditmesh-collector
+mvn spring-boot:run
+
+# 3. Start Dashboard (Port 3000)
+cd ../auditmesh-dashboard
+npm install && npm run dev
+
+# 4. Start Demo Microservice (Port 8086)
+cd ../auditmesh-demo
+mvn spring-boot:run
 ```
 
 ---
 
-## ⚙️ Configuration Reference
+## 🏛️ Project Structure
 
-| Property | Default | Description |
-|---|---|---|
-| `auditmesh.audit.enabled` | `true` | Enables or disables AuditMesh auditing. |
-| `auditmesh.audit.application-name` | `auditmesh-service` | Microservice identifier. |
-| `auditmesh.audit.instance-id` | `[random-uuid]` | Unique node/instance ID. |
-| `auditmesh.audit.collector-url` | `http://localhost:8085` | Ingestion endpoint URL of AuditMesh Collector. |
-| `auditmesh.audit.batch-size` | `100` | Maximum events sent per background HTTP batch. |
-| `auditmesh.audit.flush-interval-ms` | `500` | Background flush interval in milliseconds. |
-
----
-
-## 🔌 REST API Endpoints (Collector)
-
-* **`POST /api/v1/audit/events/batch`**: Ingest background audit event batches.
-* **`POST /api/v1/audit/search`**: Search trace logs by application name, status code, URL, and duration filters.
-* **`GET /api/v1/audit/trace/{traceId}`**: Fetch full hierarchical trace call tree.
-* **`GET /api/v1/audit/instances`**: List active registered microservice instances.
-
----
-
-## 📄 License
-
-AuditMesh is open-source software licensed under the [MIT License](LICENSE).
+```
+AuditMesh/
+├── auditmesh-starter/       # Auto-configuration AOP library (Spring Boot 3.2, Java 21)
+├── auditmesh-collector/     # Central collector engine (REST, JPA, Analytics, Log Import)
+├── auditmesh-dashboard/     # React 19 + Vite + TailwindCSS v4 observability UI
+├── auditmesh-demo/          # Sample microservice demonstrating v2 annotations
+└── docs/
+    ├── v2_getting_started_and_testing_guide.md
+    └── scripts/
+        ├── V2__schema_postgresql.sql
+        └── V2__schema_mysql.sql
+```

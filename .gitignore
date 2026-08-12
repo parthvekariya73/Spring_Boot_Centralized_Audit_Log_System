@@ -3,3 +3,5 @@
 /e-commerce-application/.idea/
 /http-request-viewer/.vscode/
 /.idea/
+# Added by code-review-graph
+.code-review-graph/
