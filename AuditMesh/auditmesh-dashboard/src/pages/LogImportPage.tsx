@@ -220,14 +220,17 @@ export default function LogImportPage({ refreshKey }: { refreshKey: number }) {
                       </span>
                     </div>
                     {job.errorMessage && (
-                      <div style={{ fontSize: 10, color: 'var(--danger)', marginTop: 2, maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <div
+                        title={job.errorMessage}
+                        style={{ fontSize: 10, color: 'var(--danger)', marginTop: 2, maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: 'help' }}
+                      >
                         {job.errorMessage}
                       </div>
                     )}
                   </td>
-                  <td style={{ fontSize: 12, color: 'var(--text-primary)' }}>{job.fileName}</td>
+                  <td style={{ fontSize: 12, color: 'var(--text-primary)', cursor: 'help' }} title={job.fileName}>{job.fileName}</td>
                   <td><span className="badge badge-info" style={{ fontSize: 9 }}>{job.fileFormat}</span></td>
-                  <td style={{ fontSize: 12 }}>{job.applicationName ?? '—'}</td>
+                  <td style={{ fontSize: 12, cursor: 'help' }} title={job.applicationName ?? ''}>{job.applicationName ?? '—'}</td>
                   <td style={{ fontSize: 12, color: 'var(--text-muted)' }}>{formatBytes(job.fileSize)}</td>
                   <td style={{ color: 'var(--success)', fontWeight: 600 }}>{(job.recordsProcessed ?? 0).toLocaleString()}</td>
                   <td style={{ color: (job.recordsSkipped ?? 0) > 0 ? 'var(--warning)' : 'var(--text-muted)' }}>

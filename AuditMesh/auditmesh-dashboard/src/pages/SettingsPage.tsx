@@ -1,167 +1,117 @@
-import { useState } from 'react';
-import { Save, ExternalLink, RefreshCw, CheckCircle } from 'lucide-react';
+import type { Theme } from '../App';
+
+const THEME_CARDS: {
+  id: Theme;
+  name: string;
+  desc: string;
+  gradient: string;
+  accent: string;
+  emoji: string;
+}[] = [
+  {
+    id: 'midnight',
+    name: 'Midnight',
+    desc: 'Deep space violet & cyan glassmorphism — sleek dark experience.',
+    gradient: 'linear-gradient(135deg, #080a14 40%, #7c3aed)',
+    accent: '#7c3aed',
+    emoji: '🌌',
+  },
+  {
+    id: 'light',
+    name: 'Light',
+    desc: 'Clean light glassmorphism with violet accents — crisp & bright.',
+    gradient: 'linear-gradient(135deg, #e8eaf4 40%, #6d28d9)',
+    accent: '#6d28d9',
+    emoji: '☀️',
+  },
+];
 
 export default function SettingsPage({
-  theme, onThemeToggle,
+  theme, onThemeChange,
 }: {
-  theme: 'dark' | 'light';
-  onThemeToggle: () => void;
+  theme: Theme;
+  onThemeChange: (t: Theme) => void;
 }) {
-  const [collectorUrl, setCollectorUrl] = useState(
-    () => localStorage.getItem('auditmesh_collector_url') || 'http://localhost:8085'
-  );
-  const [saved, setSaved] = useState(false);
-  const [testing, setTesting] = useState(false);
-  const [testResult, setTestResult] = useState<{ ok: boolean; msg: string } | null>(null);
-
-  const save = () => {
-    const url = collectorUrl.replace(/\/$/, '');
-    localStorage.setItem('auditmesh_collector_url', url);
-    setCollectorUrl(url);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
-  };
-
-  const testConnection = async () => {
-    setTesting(true);
-    setTestResult(null);
-    try {
-      const url = collectorUrl.replace(/\/$/, '');
-      const res = await fetch(`${url}/api/v2/audit/analytics/summary`, {
-        method: 'GET', signal: AbortSignal.timeout(5000),
-      });
-      if (res.ok) {
-        setTestResult({ ok: true, msg: 'Collector is reachable ✓' });
-      } else {
-        setTestResult({ ok: false, msg: `HTTP ${res.status} — check CORS / endpoint` });
-      }
-    } catch (e: any) {
-      setTestResult({ ok: false, msg: `Connection failed: ${e.message}` });
-    } finally {
-      setTesting(false);
-    }
-  };
-
   return (
     <div className="page-container animate-fade-in">
       <div className="page-header">
         <div>
           <div className="page-title">Settings</div>
-          <div className="page-subtitle">Collector configuration and dashboard preferences</div>
+          <div className="page-subtitle">Personalize dashboard appearance and theme preferences</div>
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, maxWidth: 900 }}>
-        {/* Collector URL */}
-        <div className="glass-card" style={{ padding: 24, gridColumn: '1 / -1' }}>
-          <h2 style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}>
-            Collector URL
-          </h2>
-          <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 16 }}>
-            The base URL of the <code style={{ fontFamily: 'JetBrains Mono', fontSize: 12 }}>auditmesh-collector</code> service.
-            Default port is <strong>8085</strong>.
+      <div style={{ maxWidth: 960 }}>
+        {/* Theme selection — 3 cards spanning full width */}
+        <div className="glass-card" style={{ padding: 28 }}>
+          <h2 className="section-title" style={{ marginBottom: 4 }}>Theme Customization</h2>
+          <p className="section-sub" style={{ marginBottom: 20 }}>
+            Choose your preferred color theme. Your selection is automatically applied across the dashboard.
           </p>
-          <div className="flex gap-2" style={{ flexWrap: 'wrap' }}>
-            <input
-              id="input-collector-url"
-              className="form-input"
-              style={{ maxWidth: 420 }}
-              value={collectorUrl}
-              onChange={e => setCollectorUrl(e.target.value)}
-              placeholder="http://localhost:8085"
-            />
-            <button id="btn-test-connection" className="btn btn-ghost" onClick={testConnection} disabled={testing}>
-              {testing ? <RefreshCw size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <ExternalLink size={14} />}
-              Test
-            </button>
-            <button id="btn-save-settings" className="btn btn-primary" onClick={save}>
-              {saved ? <CheckCircle size={14} /> : <Save size={14} />}
-              {saved ? 'Saved!' : 'Save'}
-            </button>
-          </div>
-          {testResult && (
-            <div style={{
-              marginTop: 12, padding: '8px 14px',
-              borderRadius: 'var(--radius-sm)',
-              background: testResult.ok ? 'var(--success-bg)' : 'var(--danger-bg)',
-              color: testResult.ok ? 'var(--success)' : 'var(--danger)',
-              fontSize: 13, fontWeight: 500,
-            }}>
-              {testResult.msg}
-            </div>
-          )}
-        </div>
-
-        {/* Appearance */}
-        <div className="glass-card" style={{ padding: 24 }}>
-          <h2 style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}>
-            Appearance
-          </h2>
-          <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 16 }}>
-            Toggle between dark glassmorphism and light mode.
-          </p>
-          <div style={{ display: 'flex', gap: 10 }}>
-            {(['dark', 'light'] as const).map(t => (
-              <button
-                key={t}
-                id={`btn-theme-${t}`}
-                className={`btn btn-sm ${theme === t ? 'btn-primary' : 'btn-ghost'}`}
-                onClick={() => theme !== t && onThemeToggle()}
-              >
-                {t === 'dark' ? '🌙 Dark' : '☀️ Light'}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* API Info */}
-        <div className="glass-card" style={{ padding: 24 }}>
-          <h2 style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}>
-            API Documentation
-          </h2>
-          <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 16 }}>
-            Interactive Swagger UI is available at the collector endpoint.
-          </p>
-          <a
-            id="link-swagger-ui"
-            href={`${collectorUrl}/swagger-ui/index.html`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn btn-ghost"
-            style={{ fontSize: 13 }}
-          >
-            <ExternalLink size={13} />
-            Open Swagger UI
-          </a>
-        </div>
-
-        {/* About */}
-        <div className="glass-card" style={{ padding: 24, gridColumn: '1 / -1' }}>
-          <h2 style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 12 }}>
-            About AuditMesh v2
-          </h2>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 12 }}>
-            {[
-              ['Dashboard', 'React + Vite + TailwindCSS v4'],
-              ['Collector', 'Spring Boot 3.2 + Java 21'],
-              ['Starter', 'Spring Boot Auto-Configure Library'],
-              ['Database', 'PostgreSQL + JSONB'],
-              ['Transport', 'HTTP + Kafka (optional)'],
-              ['Charts', 'Recharts 3'],
-            ].map(([k, v]) => (
-              <div key={k} style={{
-                background: 'var(--bg-card)', borderRadius: 8,
-                padding: '10px 14px', border: '1px solid var(--border)',
-              }}>
-                <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 3 }}>{k}</div>
-                <div style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>{v}</div>
-              </div>
-            ))}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
+            {THEME_CARDS.map(t => {
+              const isActive = theme === t.id;
+              return (
+                <button
+                  key={t.id}
+                  id={`btn-theme-card-${t.id}`}
+                  onClick={() => onThemeChange(t.id)}
+                  style={{
+                    background: 'var(--bg-card)',
+                    border: `2px solid ${isActive ? t.accent : 'var(--border)'}`,
+                    borderRadius: 'var(--radius-md)',
+                    padding: '18px 16px',
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                    transition: 'all var(--transition)',
+                    outline: 'none',
+                    boxShadow: isActive ? `0 0 16px ${t.accent}30` : 'none',
+                    transform: isActive ? 'scale(1.02)' : 'scale(1)',
+                  }}
+                  onMouseEnter={e => {
+                    if (!isActive) (e.currentTarget as HTMLButtonElement).style.borderColor = t.accent + '80';
+                  }}
+                  onMouseLeave={e => {
+                    if (!isActive) (e.currentTarget as HTMLButtonElement).style.borderColor = 'var(--border)';
+                  }}
+                >
+                  {/* Preview swatch */}
+                  <div style={{
+                    width: '100%', height: 56,
+                    borderRadius: 8,
+                    background: t.gradient,
+                    marginBottom: 14,
+                    border: '1px solid rgba(255,255,255,0.08)',
+                    position: 'relative',
+                    overflow: 'hidden',
+                  }}>
+                    <div style={{
+                      position: 'absolute', right: 8, top: 8,
+                      width: 12, height: 12,
+                      borderRadius: '50%',
+                      background: t.accent,
+                      boxShadow: `0 0 8px ${t.accent}`,
+                    }} />
+                  </div>
+                  <div style={{ fontFamily: "'Outfit','Inter',sans-serif", fontSize: 14.5, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <span>{t.emoji}</span>
+                    <span>{t.name}</span>
+                    {isActive && (
+                      <span style={{
+                        fontSize: 9, fontWeight: 700, letterSpacing: '0.08em',
+                        background: t.accent, color: 'white',
+                        padding: '1px 6px', borderRadius: 20, textTransform: 'uppercase',
+                        marginLeft: 'auto',
+                      }}>Active</span>
+                    )}
+                  </div>
+                  <div style={{ fontSize: 11.5, color: 'var(--text-muted)', lineHeight: 1.5 }}>{t.desc}</div>
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
-
-      <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
     </div>
   );
 }

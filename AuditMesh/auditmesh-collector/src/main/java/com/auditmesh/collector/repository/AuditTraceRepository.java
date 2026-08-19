@@ -94,12 +94,12 @@ public interface AuditTraceRepository extends JpaRepository<AuditTrace, String>,
 
     /** Top N most-called endpoints by request volume. */
     @Query(value = """
-            SELECT http_method, url, COUNT(*) as req_count,
+            SELECT url, http_method, COUNT(*) as req_count,
                    AVG(duration_ms) as avg_ms,
                    SUM(CASE WHEN status_code >= 400 THEN 1 ELSE 0 END) as error_count
             FROM audit_trace
             WHERE duration_ms IS NOT NULL
-            GROUP BY http_method, url
+            GROUP BY url, http_method
             ORDER BY req_count DESC
             LIMIT :limit
             """, nativeQuery = true)

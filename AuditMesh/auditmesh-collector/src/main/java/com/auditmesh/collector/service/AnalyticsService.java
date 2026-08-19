@@ -62,8 +62,8 @@ public class AnalyticsService {
                 ? traceRepository.averageDurationMsByApp(applicationName)
                 : traceRepository.averageDurationMs();
 
-        long activeInstances = instanceRepository.findByStatus("ACTIVE").size();
-        long totalInstances  = instanceRepository.count();
+        long activeInstances = instanceRepository.countByStatusAndDeletedAtIsNull("ACTIVE");
+        long totalInstances  = instanceRepository.countByDeletedAtIsNull();
         double errorRate     = total > 0 ? (errors * 100.0 / total) : 0.0;
 
         List<EndpointStatDto> topSlow = getTopSlowEndpoints(5);

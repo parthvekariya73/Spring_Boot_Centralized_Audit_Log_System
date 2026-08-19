@@ -33,12 +33,13 @@ export default function Sidebar() {
       left: 0,
       width: 'var(--sidebar-width)',
       height: '100vh',
-      background: 'var(--bg-surface)',
-      borderRight: '1px solid var(--border)',
+      background: 'var(--sidebar-bg)',
+      borderRight: '1.5px solid var(--border)',
       display: 'flex',
       flexDirection: 'column',
       zIndex: 100,
       padding: '0',
+      transition: 'background var(--transition-slow), border-color var(--transition-slow)',
     }}>
       {/* Logo */}
       <div style={{
@@ -56,13 +57,13 @@ export default function Sidebar() {
           boxShadow: '0 0 16px var(--primary-glow)',
           flexShrink: 0,
         }}>
-          <Activity size={18} color="white" strokeWidth={2.5} />
+          <Activity size={18} color="white" strokeWidth={2} />
         </div>
         <div>
-          <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--text-primary)', lineHeight: 1.2 }}>
+          <div style={{ fontWeight: 600, fontSize: 15, color: 'var(--text-primary)', lineHeight: 1.2, fontFamily: "'Outfit','Inter',sans-serif" }}>
             AuditMesh
           </div>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', letterSpacing: '0.04em' }}>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)', letterSpacing: '0.04em', fontWeight: 500, marginTop: 1 }}>
             v2 Dashboard
           </div>
         </div>
@@ -86,35 +87,37 @@ export default function Sidebar() {
                 gap: 10,
                 padding: '9px 12px',
                 borderRadius: 'var(--radius-sm)',
-                marginBottom: 2,
-                fontSize: 13,
+                marginBottom: 3,
+                fontSize: 13.5,
                 fontWeight: isActive ? 600 : 400,
                 color: isActive ? 'var(--primary-light)' : 'var(--text-secondary)',
                 background: isActive
-                  ? 'rgba(99, 102, 241, 0.12)'
+                  ? 'var(--primary-glow)'
                   : 'transparent',
                 border: isActive
-                  ? '1px solid rgba(99, 102, 241, 0.2)'
-                  : '1px solid transparent',
+                  ? '1.5px solid var(--border-active)'
+                  : '1.5px solid transparent',
                 textDecoration: 'none',
                 transition: 'all var(--transition)',
                 position: 'relative',
               }}
               onMouseEnter={(e) => {
                 if (!isActive) {
-                  e.currentTarget.style.background = 'var(--bg-card-hover)';
+                  e.currentTarget.style.background = 'var(--bg-card)';
                   e.currentTarget.style.color = 'var(--text-primary)';
+                  e.currentTarget.style.borderColor = 'var(--border)';
                 }
               }}
               onMouseLeave={(e) => {
                 if (!isActive) {
                   e.currentTarget.style.background = 'transparent';
                   e.currentTarget.style.color = 'var(--text-secondary)';
+                  e.currentTarget.style.borderColor = 'transparent';
                 }
               }}
             >
-              <Icon size={16} strokeWidth={isActive ? 2.5 : 2} />
-              <span style={{ flex: 1 }}>{label}</span>
+              <Icon size={17} strokeWidth={isActive ? 2 : 1.75} />
+              <span style={{ flex: 1, letterSpacing: '0.01em' }}>{label}</span>
               {isActive && (
                 <ChevronRight size={12} style={{ opacity: 0.6 }} />
               )}
@@ -134,6 +137,7 @@ export default function Sidebar() {
           display: 'flex',
           alignItems: 'center',
           gap: 6,
+          fontWeight: 400,
         }}>
           <div style={{
             width: 6, height: 6, borderRadius: '50%',

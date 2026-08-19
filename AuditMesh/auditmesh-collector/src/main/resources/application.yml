@@ -1,4 +1,4 @@
-﻿spring:
+spring:
   application:
     name: auditmesh-collector
 
@@ -86,14 +86,12 @@ management:
       prometheus:
         enabled: true
 
-# ── SpringDoc / Swagger ────────────────────────────────────────────────────
+# ── SpringDoc / Swagger (Disabled) ─────────────────────────────────────────
 springdoc:
   swagger-ui:
-    path: /swagger-ui.html
-    operations-sorter: method
-    tags-sorter: alpha
+    enabled: false
   api-docs:
-    path: /v3/api-docs
+    enabled: false
 
 # ── Logging ───────────────────────────────────────────────────────────────
 logging:

@@ -2,8 +2,7 @@ import axios from 'axios';
 
 // ─── Base configuration ───────────────────────────────────────────────────────
 const getBaseUrl = () => {
-  const stored = localStorage.getItem('auditmesh_collector_url');
-  return stored || 'http://localhost:8085';
+  return import.meta.env.VITE_COLLECTOR_URL || 'http://localhost:8085';
 };
 
 const api = axios.create({
@@ -12,7 +11,6 @@ const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
 });
 
-// Intercept to always use latest stored URL
 api.interceptors.request.use((config) => {
   config.baseURL = getBaseUrl();
   return config;
@@ -30,27 +28,33 @@ api.interceptors.response.use(
 export interface AnalyticsSummary {
   totalRequests: number;
   totalErrors: number;
-  errorRate: number;
+  errorRatePct?: number;
+  errorRate?: number;
   avgResponseMs: number;
   activeInstances: number;
   totalInstances: number;
   topSlowEndpoints: EndpointStat[];
-  extra: Record<string, unknown>;
+  statusDistribution?: Record<string, number>;
+  extra?: Record<string, unknown>;
 }
 
 export interface HourlyStat {
   hour: string;
   total: number;
   errors: number;
-  errorRate: number;
+  errorRate?: number;
+  errorRatePct?: number;
 }
 
 export interface EndpointStat {
-  httpMethod: string;
   url: string;
-  callCount: number;
+  method?: string;
+  httpMethod?: string;
+  requestCount?: number;
+  callCount?: number;
   avgDurationMs: number;
-  errorCount: number;
+  maxDurationMs?: number;
+  errorCount?: number;
 }
 
 export interface TraceItem {
@@ -94,13 +98,21 @@ export interface SpanNode {
 
 export interface SearchRequest {
   applicationName?: string;
+  instanceId?: string;
   traceId?: string;
   httpMethod?: string;
   url?: string;
+  statusCode?: number;
+  statusCodeMin?: number;
+  statusCodeMax?: number;
   statusCodeFrom?: number;
   statusCodeTo?: number;
+  minDurationMs?: number;
+  maxDurationMs?: number;
   durationMsFrom?: number;
   durationMsTo?: number;
+  fromDate?: string;
+  toDate?: string;
   fromTime?: string;
   toTime?: string;
   environment?: string;
@@ -127,6 +139,9 @@ export interface ApplicationInstance {
   ipAddress?: string;
   lastHeartbeat: string;
   status: string;
+  statusCode?: number;
+  createdAt?: string;
+  deletedAt?: string;
   requestCount: number;
   errorCount: number;
   avgResponseMs: number;
@@ -174,8 +189,18 @@ export const analyticsApi = {
 
 // ─── Search API ─────────────────────────────────────────────────────────────────
 export const searchApi = {
-  search: (req: SearchRequest) =>
-    api.post<PageResponse<TraceItem>>('/api/v2/audit/search', req),
+  search: (req: SearchRequest) => {
+    const payload = {
+      ...req,
+      statusCodeMin: req.statusCodeMin ?? req.statusCodeFrom,
+      statusCodeMax: req.statusCodeMax ?? req.statusCodeTo,
+      minDurationMs: req.minDurationMs ?? req.durationMsFrom,
+      maxDurationMs: req.maxDurationMs ?? req.durationMsTo,
+      fromDate: req.fromDate ?? req.fromTime,
+      toDate: req.toDate ?? req.toTime,
+    };
+    return api.post<PageResponse<TraceItem>>('/api/v2/audit/search', payload);
+  },
 
   getTrace: (traceId: string) =>
     api.get<TraceItem>(`/api/v2/audit/trace/${traceId}`),
@@ -184,12 +209,35 @@ export const searchApi = {
     api.delete('/api/v2/audit/cleanup', { params: { applicationName, instanceId } }),
 };
 
+export interface InstanceSearchParams {
+  search?: string;
+  status?: string;
+  applicationName?: string;
+  environment?: string;
+  page?: number;
+  size?: number;
+  sortBy?: string;
+  sortDir?: 'asc' | 'desc';
+}
+
+export interface InstancePageResponse {
+  content: ApplicationInstance[];
+  totalElements: number;
+  totalPages: number;
+  size: number;
+  number: number;
+}
+
 // ─── Instances API ─────────────────────────────────────────────────────────────
 export const instancesApi = {
-  list: (status?: string, applicationName?: string) =>
-    api.get<ApplicationInstance[]>('/api/v2/instances', {
-      params: { status, applicationName },
-    }),
+  list: (params?: InstanceSearchParams | string, applicationName?: string) => {
+    if (typeof params === 'string' || typeof applicationName === 'string') {
+      return api.get<any>('/api/v2/instances', {
+        params: { status: params, applicationName },
+      });
+    }
+    return api.get<any>('/api/v2/instances', { params });
+  },
 
   get: (instanceId: string) =>
     api.get<ApplicationInstance>(`/api/v2/instances/${instanceId}`),

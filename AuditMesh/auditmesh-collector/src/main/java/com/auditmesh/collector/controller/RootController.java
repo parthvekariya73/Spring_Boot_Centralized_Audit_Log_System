@@ -13,8 +13,7 @@ public class RootController {
     public ResponseEntity<Map<String, String>> root() {
         return ResponseEntity.ok(Map.of(
                 "service", "AuditMesh Collector v2",
-                "status", "UP",
-                "documentation", "/swagger-ui.html"
+                "status", "UP"
         ));
     }
 }

@@ -63,6 +63,15 @@ public class ApplicationInstanceEntity {
     @Column(name = "status", length = 20)
     private String status = "ACTIVE";
 
+    @Column(name = "status_code", nullable = false)
+    private Integer statusCode = 1; // 1 = ACTIVE, 0 = OFFLINE, 9 = DELETED
+
+    @Column(name = "created_at", nullable = false)
+    private Instant createdAt = Instant.now();
+
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
+
     // ── Live Stats ─────────────────────────────────────────────────────────────
     @Column(name = "request_count")
     private Long requestCount = 0L;
@@ -83,12 +92,38 @@ public class ApplicationInstanceEntity {
         this.applicationName = applicationName;
         this.environment     = environment;
         this.lastHeartbeat   = Instant.now();
+        this.createdAt       = Instant.now();
         this.status          = "ACTIVE";
+        this.statusCode      = 1;
+        this.deletedAt       = null;
     }
 
     public ApplicationInstanceEntity(String instanceId, String applicationName,
                                      String applicationVersion, String environment) {
         this(instanceId, applicationName, environment);
         this.applicationVersion = applicationVersion;
+    }
+
+    // ── Lifecycle & Soft-Delete Helpers ─────────────────────────────────────────
+
+    public void markActive() {
+        this.status = "ACTIVE";
+        this.statusCode = 1;
+        this.deletedAt = null;
+    }
+
+    public void markOffline() {
+        this.status = "OFFLINE";
+        this.statusCode = 0;
+    }
+
+    public void markDeleted() {
+        this.status = "DELETED";
+        this.statusCode = 9;
+        this.deletedAt = Instant.now();
+    }
+
+    public boolean isDeleted() {
+        return deletedAt != null || "DELETED".equalsIgnoreCase(status) || (statusCode != null && statusCode == 9);
     }
 }

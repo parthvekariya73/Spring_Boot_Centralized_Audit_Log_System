@@ -23,7 +23,7 @@ AuditMesh v2 is a high-performance, non-blocking distributed audit logging, trac
 
 For full setup, database initialization, running the collector & dashboard, and testing with the demo microservice, see the comprehensive guide:
 
-👉 **[AuditMesh v2 Getting Started & Testing Guide](docs/v2_getting_started_and_testing_guide.md)**
+👉 **[AuditMesh v2 Getting Started & Testing Guide](docs/v2/getting-started.md)**
 
 ---
 

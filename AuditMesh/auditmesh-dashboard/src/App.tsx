@@ -1,47 +1,42 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Sidebar from './components/Sidebar';
 import TopBar from './components/TopBar';
 import DashboardOverview from './pages/DashboardOverview';
 import TraceExplorer from './pages/TraceExplorer';
-import TraceWaterfallModal from './pages/TraceWaterfallModal';
+import TraceDetailPage from './pages/TraceDetailPage';
 import InstancesPage from './pages/InstancesPage';
 import AnalyticsPage from './pages/AnalyticsPage';
 import LogImportPage from './pages/LogImportPage';
 import SettingsPage from './pages/SettingsPage';
 import './index.css';
 
-// ─── Waterfall standalone route ────────────────────────────────────────────────
-function WaterfallPage() {
-  const params = new URLSearchParams(window.location.search);
-  const traceId = params.get('traceId') ?? '';
-  if (!traceId) return (
-    <div className="page-container">
-      <div className="glass-card" style={{ padding: 40, textAlign: 'center' }}>
-        <div style={{ color: 'var(--text-muted)' }}>No trace ID provided. Use ?traceId=...</div>
-      </div>
-    </div>
-  );
-  return (
-    <div className="page-container">
-      <TraceWaterfallModal traceId={traceId} onClose={() => window.history.back()} />
-    </div>
-  );
+export type Theme = 'midnight' | 'light';
+
+// ─── Apply theme to <html> so body + all CSS vars cascade correctly ────────────
+function applyTheme(t: Theme) {
+  document.documentElement.setAttribute('data-theme', t);
 }
 
-// ─── App ───────────────────────────────────────────────────────────────────────
+// ─── App ──────────────────────────────────────────────────────────────────────
 export default function App() {
-  const [theme, setTheme]       = useState<'dark' | 'light'>(() =>
-    (localStorage.getItem('auditmesh_theme') as 'dark' | 'light') ?? 'dark'
-  );
+  const [theme, setTheme] = useState<Theme>(() => {
+    const raw = localStorage.getItem('auditmesh_theme');
+    const saved: Theme = raw === 'midnight' || raw === 'light' ? raw : 'light';
+    applyTheme(saved);   // apply immediately on first render
+    return saved;
+  });
   const [refreshKey, setRefreshKey] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  const toggleTheme = () => {
-    const next = theme === 'dark' ? 'light' : 'dark';
+  // Keep <html data-theme> in sync whenever theme changes
+  useEffect(() => { applyTheme(theme); }, [theme]);
+
+  const changeTheme = useCallback((next: Theme) => {
     setTheme(next);
     localStorage.setItem('auditmesh_theme', next);
-  };
+    applyTheme(next);
+  }, []);
 
   const handleRefresh = useCallback(() => {
     setIsRefreshing(true);
@@ -50,34 +45,34 @@ export default function App() {
   }, []);
 
   return (
-    <div data-theme={theme}>
-      {/* Global background mesh */}
+    <BrowserRouter>
+      {/* Background mesh (inherits theme from <html>) */}
       <div className="bg-mesh" />
 
-      <BrowserRouter>
-        <div className="app-layout">
-          <Sidebar />
+      <div className="app-layout">
+        <Sidebar />
 
-          <div className="main-content">
-            <TopBar
-              theme={theme}
-              onThemeToggle={toggleTheme}
-              onRefresh={handleRefresh}
-              isRefreshing={isRefreshing}
-            />
+        <div className="main-content">
+          <TopBar
+            theme={theme}
+            onThemeChange={changeTheme}
+            onRefresh={handleRefresh}
+            isRefreshing={isRefreshing}
+          />
 
-            <Routes>
-              <Route path="/"          element={<DashboardOverview refreshKey={refreshKey} />} />
-              <Route path="/traces"    element={<TraceExplorer     refreshKey={refreshKey} />} />
-              <Route path="/waterfall" element={<WaterfallPage />} />
-              <Route path="/instances" element={<InstancesPage     refreshKey={refreshKey} />} />
-              <Route path="/analytics" element={<AnalyticsPage     refreshKey={refreshKey} />} />
-              <Route path="/import"    element={<LogImportPage     refreshKey={refreshKey} />} />
-              <Route path="/settings"  element={<SettingsPage theme={theme} onThemeToggle={toggleTheme} />} />
-            </Routes>
-          </div>
+          <Routes>
+            <Route path="/"                   element={<DashboardOverview refreshKey={refreshKey} />} />
+            <Route path="/traces"             element={<TraceExplorer     refreshKey={refreshKey} />} />
+            <Route path="/traces/:traceId"    element={<TraceDetailPage />} />
+            <Route path="/waterfall"          element={<TraceDetailPage />} />
+            <Route path="/waterfall/:traceId" element={<TraceDetailPage />} />
+            <Route path="/instances"          element={<InstancesPage     refreshKey={refreshKey} />} />
+            <Route path="/analytics"          element={<AnalyticsPage     refreshKey={refreshKey} />} />
+            <Route path="/import"             element={<LogImportPage     refreshKey={refreshKey} />} />
+            <Route path="/settings"           element={<SettingsPage theme={theme} onThemeChange={changeTheme} />} />
+          </Routes>
         </div>
-      </BrowserRouter>
-    </div>
+      </div>
+    </BrowserRouter>
   );
 }

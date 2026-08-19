@@ -1,4 +1,4 @@
-﻿-- ─────────────────────────────────────────────────────────────────────────────
+-- ─────────────────────────────────────────────────────────────────────────────
 -- AuditMesh v2 — PostgreSQL Schema
 -- Version: 2.0.0
 -- ─────────────────────────────────────────────────────────────────────────────
@@ -16,17 +16,26 @@ CREATE TABLE IF NOT EXISTS application_instance (
     ip_address          VARCHAR(100),
     last_heartbeat      TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
     status              VARCHAR(20)  NOT NULL DEFAULT 'ACTIVE',
+    status_code         INT          NOT NULL DEFAULT 1,  -- 1 = ACTIVE, 0 = OFFLINE, 9 = DELETED
     request_count       BIGINT       NOT NULL DEFAULT 0,
     error_count         BIGINT       NOT NULL DEFAULT 0,
     avg_response_ms     DOUBLE PRECISION DEFAULT 0.0,
     tags                JSONB,
+    created_at          TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    deleted_at          TIMESTAMPTZ,
     CONSTRAINT pk_application_instance PRIMARY KEY (instance_id)
 );
 
-CREATE INDEX IF NOT EXISTS idx_ai_app_name  ON application_instance(application_name);
-CREATE INDEX IF NOT EXISTS idx_ai_status    ON application_instance(status);
-CREATE INDEX IF NOT EXISTS idx_ai_env       ON application_instance(environment);
-CREATE INDEX IF NOT EXISTS idx_ai_heartbeat ON application_instance(last_heartbeat DESC);
+ALTER TABLE application_instance ADD COLUMN IF NOT EXISTS status_code INT NOT NULL DEFAULT 1;
+ALTER TABLE application_instance ADD COLUMN IF NOT EXISTS created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW();
+ALTER TABLE application_instance ADD COLUMN IF NOT EXISTS deleted_at  TIMESTAMPTZ;
+
+CREATE INDEX IF NOT EXISTS idx_ai_app_name   ON application_instance(application_name);
+CREATE INDEX IF NOT EXISTS idx_ai_status     ON application_instance(status);
+CREATE INDEX IF NOT EXISTS idx_ai_status_cd  ON application_instance(status_code);
+CREATE INDEX IF NOT EXISTS idx_ai_deleted_at ON application_instance(deleted_at);
+CREATE INDEX IF NOT EXISTS idx_ai_env        ON application_instance(environment);
+CREATE INDEX IF NOT EXISTS idx_ai_heartbeat  ON application_instance(last_heartbeat DESC);
 
 -- ── Audit Traces ──────────────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS audit_trace (

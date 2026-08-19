@@ -20,6 +20,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
@@ -172,7 +174,7 @@ public class AuditCollectorServiceImpl implements AuditCollectorService {
                 ));
         instance.setApplicationVersion(event.getApplicationVersion());
         instance.setLastHeartbeat(Instant.now());
-        instance.setStatus("ACTIVE");
+        instance.markActive(); // Reactivates instance if previously deleted
         instanceRepository.save(instance);
     }
 
@@ -192,7 +194,7 @@ public class AuditCollectorServiceImpl implements AuditCollectorService {
                     if (e.getApplicationVersion() != null) inst.setApplicationVersion(e.getApplicationVersion());
                     if (e.getEnvironment() != null) inst.setEnvironment(e.getEnvironment());
                     inst.setLastHeartbeat(Instant.now());
-                    inst.setStatus("ACTIVE");
+                    inst.markActive(); // Reactivates instance if previously deleted
                     inst.setRequestCount((inst.getRequestCount() == null ? 0L : inst.getRequestCount()) + 1);
                     if (e.getStatusCode() != null && e.getStatusCode() >= 400) {
                         inst.setErrorCount((inst.getErrorCount() == null ? 0L : inst.getErrorCount()) + 1);
@@ -230,30 +232,43 @@ public class AuditCollectorServiceImpl implements AuditCollectorService {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
 
+            // WHERE clause: Automatically exclude traces belonging to soft-deleted instances
+            Subquery<String> deletedInstancesSubquery = query.subquery(String.class);
+            Root<ApplicationInstanceEntity> instanceRoot = deletedInstancesSubquery.from(ApplicationInstanceEntity.class);
+            deletedInstancesSubquery.select(instanceRoot.get("instanceId"))
+                    .where(cb.or(
+                            cb.isNotNull(instanceRoot.get("deletedAt")),
+                            cb.equal(cb.upper(instanceRoot.get("status")), "DELETED"),
+                            cb.equal(instanceRoot.get("statusCode"), 9)
+                    ));
+            predicates.add(cb.not(root.get("instanceId").in(deletedInstancesSubquery)));
+
+            if (notBlank(req.getTraceId()))
+                predicates.add(cb.like(cb.lower(root.get("traceId")), "%" + req.getTraceId().trim().toLowerCase() + "%"));
             if (notBlank(req.getApplicationName()))
-                predicates.add(cb.equal(root.get("applicationName"), req.getApplicationName()));
+                predicates.add(cb.like(cb.lower(root.get("applicationName")), "%" + req.getApplicationName().trim().toLowerCase() + "%"));
             if (notBlank(req.getInstanceId()))
-                predicates.add(cb.equal(root.get("instanceId"), req.getInstanceId()));
+                predicates.add(cb.like(cb.lower(root.get("instanceId")), "%" + req.getInstanceId().trim().toLowerCase() + "%"));
             if (notBlank(req.getEnvironment()))
-                predicates.add(cb.equal(root.get("environment"), req.getEnvironment()));
+                predicates.add(cb.equal(cb.lower(root.get("environment")), req.getEnvironment().trim().toLowerCase()));
             if (notBlank(req.getHttpMethod()))
-                predicates.add(cb.equal(root.get("httpMethod"), req.getHttpMethod().toUpperCase()));
+                predicates.add(cb.equal(root.get("httpMethod"), req.getHttpMethod().trim().toUpperCase()));
             if (notBlank(req.getUrl()))
-                predicates.add(cb.like(cb.lower(root.get("url")), "%" + req.getUrl().toLowerCase() + "%"));
+                predicates.add(cb.like(cb.lower(root.get("url")), "%" + req.getUrl().trim().toLowerCase() + "%"));
             if (req.getStatusCode() != null)
                 predicates.add(cb.equal(root.get("statusCode"), req.getStatusCode()));
-            if (req.getStatusCodeMin() != null)
-                predicates.add(cb.greaterThanOrEqualTo(root.get("statusCode"), req.getStatusCodeMin()));
-            if (req.getStatusCodeMax() != null)
-                predicates.add(cb.lessThanOrEqualTo(root.get("statusCode"), req.getStatusCodeMax()));
-            if (req.getMinDurationMs() != null)
-                predicates.add(cb.greaterThanOrEqualTo(root.get("durationMs"), req.getMinDurationMs()));
-            if (req.getMaxDurationMs() != null)
-                predicates.add(cb.lessThanOrEqualTo(root.get("durationMs"), req.getMaxDurationMs()));
-            if (req.getFromDate() != null)
-                predicates.add(cb.greaterThanOrEqualTo(root.get("createdAt"), req.getFromDate()));
-            if (req.getToDate() != null)
-                predicates.add(cb.lessThanOrEqualTo(root.get("createdAt"), req.getToDate()));
+            if (req.getEffectiveStatusCodeMin() != null)
+                predicates.add(cb.greaterThanOrEqualTo(root.get("statusCode"), req.getEffectiveStatusCodeMin()));
+            if (req.getEffectiveStatusCodeMax() != null)
+                predicates.add(cb.lessThanOrEqualTo(root.get("statusCode"), req.getEffectiveStatusCodeMax()));
+            if (req.getEffectiveMinDurationMs() != null)
+                predicates.add(cb.greaterThanOrEqualTo(root.get("durationMs"), req.getEffectiveMinDurationMs()));
+            if (req.getEffectiveMaxDurationMs() != null)
+                predicates.add(cb.lessThanOrEqualTo(root.get("durationMs"), req.getEffectiveMaxDurationMs()));
+            if (req.getEffectiveFromDate() != null)
+                predicates.add(cb.greaterThanOrEqualTo(root.get("createdAt"), req.getEffectiveFromDate()));
+            if (req.getEffectiveToDate() != null)
+                predicates.add(cb.lessThanOrEqualTo(root.get("createdAt"), req.getEffectiveToDate()));
 
             return cb.and(predicates.toArray(new Predicate[0]));
         };
@@ -298,7 +313,10 @@ public class AuditCollectorServiceImpl implements AuditCollectorService {
     @Override
     @Transactional(readOnly = true)
     public List<ApplicationInstanceEntity> getActiveInstances() {
-        return instanceRepository.findAll();
+        return instanceRepository.findAll((root, query, cb) -> cb.and(
+                cb.isNull(root.get("deletedAt")),
+                cb.notEqual(cb.upper(root.get("status")), "DELETED")
+        ));
     }
 
     /** Mark instances offline if no heartbeat in last 2 minutes. */
