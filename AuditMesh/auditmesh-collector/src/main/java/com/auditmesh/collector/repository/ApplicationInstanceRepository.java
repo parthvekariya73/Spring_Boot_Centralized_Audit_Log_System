@@ -35,7 +35,7 @@ public interface ApplicationInstanceRepository extends JpaRepository<Application
     List<ApplicationInstanceEntity> findStaleInstances(@Param("before") Instant before);
 
     /** Mark stale instances as OFFLINE. */
-    @Modifying
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE ApplicationInstanceEntity i SET i.status = 'OFFLINE', i.statusCode = 0 WHERE i.lastHeartbeat < :before AND i.status = 'ACTIVE' AND i.deletedAt IS NULL")
     int markStaleInstancesOffline(@Param("before") Instant before);
 }

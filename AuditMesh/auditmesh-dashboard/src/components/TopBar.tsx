@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { useLocation, Link } from 'react-router-dom';
-import { RefreshCw, ChevronDown, ChevronRight, Home, Palette, Check } from 'lucide-react';
+import { RefreshCw, ChevronDown, ChevronRight, Home, Palette, Check, LogOut, Shield, Key } from 'lucide-react';
 import type { Theme } from '../App';
+import { useAuth } from '../context/AuthContext';
 
 // ─── Route breadcrumbs config ──────────────────────────────────────────────────
 const ROUTE_INFO: Record<string, { label: string; parent?: string }> = {
@@ -41,10 +42,14 @@ interface TopBarProps {
 
 export default function TopBar({ theme, onThemeChange, onRefresh, isRefreshing }: TopBarProps) {
   const location = useLocation();
+  const { user, logout } = useAuth();
   const [time, setTime] = useState(new Date());
   const [autoRefresh, setAutoRefresh] = useState(false);
   const [themeDropdownOpen, setThemeDropdownOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
+  const [userDropdownOpen, setUserDropdownOpen] = useState(false);
+
+  const themeDropdownRef = useRef<HTMLDivElement>(null);
+  const userDropdownRef = useRef<HTMLDivElement>(null);
 
   // ─── Clock ──────────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -59,11 +64,14 @@ export default function TopBar({ theme, onThemeChange, onRefresh, isRefreshing }
     return () => clearInterval(interval);
   }, [autoRefresh, onRefresh]);
 
-  // ─── Close dropdown on outside click ─────────────────────────────────────────
+  // ─── Close dropdowns on outside click ────────────────────────────────────────
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+      if (themeDropdownRef.current && !themeDropdownRef.current.contains(event.target as Node)) {
         setThemeDropdownOpen(false);
+      }
+      if (userDropdownRef.current && !userDropdownRef.current.contains(event.target as Node)) {
+        setUserDropdownOpen(false);
       }
     }
     document.addEventListener('mousedown', handleClickOutside);
@@ -84,6 +92,12 @@ export default function TopBar({ theme, onThemeChange, onRefresh, isRefreshing }
   }
   const currentThemeObj = THEMES.find(t => t.id === theme) ?? THEMES[0];
 
+  const roleColor = user?.role === 'ADMIN'
+    ? 'var(--primary)'
+    : user?.role === 'OPERATOR'
+    ? '#06b6d4'
+    : 'var(--text-muted)';
+
   return (
     <header style={{
       position: 'fixed',
@@ -102,7 +116,7 @@ export default function TopBar({ theme, onThemeChange, onRefresh, isRefreshing }
       transition: 'background var(--transition-slow), border-color var(--transition-slow)',
     }}>
 
-      {/* ─── Breadcrumbs (No duplicate page title) ─── */}
+      {/* ─── Breadcrumbs ─── */}
       <nav aria-label="Breadcrumb" style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 13 }}>
         <Link
           to="/"
@@ -213,7 +227,7 @@ export default function TopBar({ theme, onThemeChange, onRefresh, isRefreshing }
         <div style={{ width: 1.5, height: 24, background: 'var(--border)', margin: '0 2px' }} />
 
         {/* ─── Theme Dropdown Menu ─── */}
-        <div ref={dropdownRef} style={{ position: 'relative' }}>
+        <div ref={themeDropdownRef} style={{ position: 'relative' }}>
           <button
             id="btn-theme-dropdown"
             onClick={() => setThemeDropdownOpen(v => !v)}
@@ -250,7 +264,7 @@ export default function TopBar({ theme, onThemeChange, onRefresh, isRefreshing }
             }} />
           </button>
 
-          {/* Dropdown Menu Popover */}
+          {/* Theme Dropdown Popover */}
           {themeDropdownOpen && (
             <div style={{
               position: 'absolute',
@@ -344,6 +358,193 @@ export default function TopBar({ theme, onThemeChange, onRefresh, isRefreshing }
             </div>
           )}
         </div>
+
+        {/* ─── User Profile & Auth Widget ─── */}
+        {user && (
+          <div ref={userDropdownRef} style={{ position: 'relative' }}>
+            <button
+              id="btn-user-profile"
+              onClick={() => setUserDropdownOpen(v => !v)}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '4px 10px 4px 6px',
+                borderRadius: '20px',
+                border: '1.5px solid var(--border)',
+                background: userDropdownOpen ? 'var(--bg-card-hover)' : 'var(--bg-card)',
+                cursor: 'pointer',
+                transition: 'all var(--transition)',
+              }}
+              onMouseEnter={e => (e.currentTarget.style.borderColor = 'var(--primary)')}
+              onMouseLeave={e => (e.currentTarget.style.borderColor = userDropdownOpen ? 'var(--primary)' : 'var(--border)')}
+            >
+              <div style={{
+                width: 26,
+                height: 26,
+                borderRadius: '50%',
+                background: 'linear-gradient(135deg, var(--primary), var(--accent))',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'white',
+                fontSize: 12,
+                fontWeight: 700,
+              }}>
+                {user.username.charAt(0).toUpperCase()}
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', lineHeight: 1.1 }}>
+                <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-primary)' }}>
+                  {user.username}
+                </span>
+              </div>
+
+              {/* Role badge */}
+              <span style={{
+                fontSize: 10,
+                fontWeight: 700,
+                padding: '2px 6px',
+                borderRadius: '10px',
+                background: `${roleColor}22`,
+                color: roleColor,
+                border: `1px solid ${roleColor}44`,
+                letterSpacing: '0.04em',
+                textTransform: 'uppercase',
+              }}>
+                {user.role}
+              </span>
+
+              <ChevronDown size={13} style={{
+                color: 'var(--text-secondary)',
+                transform: userDropdownOpen ? 'rotate(180deg)' : 'none',
+                transition: 'transform var(--transition)',
+              }} />
+            </button>
+
+            {/* User Dropdown Popover */}
+            {userDropdownOpen && (
+              <div style={{
+                position: 'absolute',
+                top: 'calc(100% + 8px)',
+                right: 0,
+                width: 240,
+                background: 'var(--bg-surface)',
+                border: '1.5px solid var(--border-hover)',
+                borderRadius: 'var(--radius-md)',
+                boxShadow: 'var(--glass-shadow)',
+                backdropFilter: 'blur(20px)',
+                padding: '10px',
+                zIndex: 200,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 6,
+                animation: 'fadeIn 180ms ease both',
+              }}>
+                {/* User Info Header */}
+                <div style={{
+                  padding: '6px 8px 10px',
+                  borderBottom: '1px solid var(--border)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                }}>
+                  <div style={{
+                    width: 34,
+                    height: 34,
+                    borderRadius: '50%',
+                    background: 'linear-gradient(135deg, var(--primary), var(--accent))',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: 'white',
+                    fontSize: 14,
+                    fontWeight: 700,
+                  }}>
+                    {user.username.charAt(0).toUpperCase()}
+                  </div>
+                  <div>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>
+                      {user.username}
+                    </div>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
+                      <Shield size={11} color={roleColor} />
+                      <span style={{ color: roleColor, fontWeight: 600 }}>ROLE_{user.role}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Role Description */}
+                <div style={{
+                  padding: '6px 8px',
+                  fontSize: 11,
+                  color: 'var(--text-muted)',
+                  background: 'var(--bg-base)',
+                  borderRadius: 'var(--radius-sm)',
+                  lineHeight: 1.3,
+                }}>
+                  {user.role === 'ADMIN'
+                    ? 'Full Administrator: manage instances, user permissions, view all audit logs'
+                    : user.role === 'OPERATOR'
+                    ? 'Operator: manage and deregister instances, view all audit telemetry'
+                    : 'Viewer: read-only access to traces, instances, and analytics'}
+                </div>
+
+                {/* Settings Link */}
+                <Link
+                  to="/settings"
+                  onClick={() => setUserDropdownOpen(false)}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    padding: '8px 10px',
+                    borderRadius: 'var(--radius-sm)',
+                    color: 'var(--text-primary)',
+                    fontSize: '12.5px',
+                    textDecoration: 'none',
+                    fontWeight: 500,
+                    transition: 'background var(--transition)',
+                  }}
+                  onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-card-hover)')}
+                  onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
+                >
+                  <Key size={14} style={{ color: 'var(--primary-light)' }} />
+                  <span>Account & Security</span>
+                </Link>
+
+                {/* Logout Button */}
+                <button
+                  onClick={() => {
+                    setUserDropdownOpen(false);
+                    logout();
+                  }}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    padding: '8px 10px',
+                    borderRadius: 'var(--radius-sm)',
+                    border: 'none',
+                    background: 'rgba(239, 68, 68, 0.1)',
+                    color: '#ef4444',
+                    fontSize: '12.5px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    width: '100%',
+                    textAlign: 'left',
+                    transition: 'all var(--transition)',
+                  }}
+                  onMouseEnter={e => (e.currentTarget.style.background = 'rgba(239, 68, 68, 0.2)')}
+                  onMouseLeave={e => (e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)')}
+                >
+                  <LogOut size={14} />
+                  <span>Sign Out</span>
+                </button>
+              </div>
+            )}
+          </div>
+        )}
 
       </div>
 

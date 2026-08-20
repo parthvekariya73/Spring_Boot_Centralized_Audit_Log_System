@@ -20,6 +20,11 @@ public class SearchRequestDto {
     private String  environment;
     private String  httpMethod;
     private String  url;
+    private String  userId;
+    private String  actionType;
+    private String  correlationId;
+    private String  resourceType;
+    private Boolean isError;
     private Integer statusCode;
     private Integer statusCodeMin;
     private Integer statusCodeMax;

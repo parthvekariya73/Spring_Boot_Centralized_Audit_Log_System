@@ -5,7 +5,7 @@ import {
   ArrowLeft, Copy, Check, Clock, AlertCircle, CheckCircle2,
   FileText, Activity, Layers, Terminal, CornerDownRight,
   ChevronDown, ChevronRight, ArrowRight, RefreshCw, Cpu,
-  Search, ShieldAlert, X, Server, Globe, Calendar
+  Search, ShieldAlert, X, Server, Globe, Calendar, User, Zap, Database, Hash, AlertTriangle
 } from 'lucide-react';
 
 // ─── Status helpers ────────────────────────────────────────────────────────────
@@ -534,6 +534,65 @@ function SpanInspector({ span, totalTraceMs, onClose }: { span: SpanNode; totalT
             }} title={derivedPackage}>
               <span style={{ color: 'var(--text-muted)', fontWeight: 500, flexShrink: 0 }}>pkg:</span>
               <span style={{ color: 'var(--text-secondary)', userSelect: 'all' }}>{derivedPackage}</span>
+            </div>
+          )}
+
+          {/* Span Diagnostics (v2.1) */}
+          {(span.dbQueryCount !== undefined || span.cacheHit !== undefined || span.errorType) && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
+              {span.dbQueryCount !== undefined && span.dbQueryCount > 0 && (
+                <span style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  fontSize: 11,
+                  fontWeight: 600,
+                  color: '#f59e0b',
+                  background: 'rgba(245, 158, 11, 0.12)',
+                  padding: '2px 7px',
+                  borderRadius: 4,
+                  border: '1px solid rgba(245, 158, 11, 0.3)',
+                }}>
+                  <Database size={11} />
+                  <span>{span.dbQueryCount} DB {span.dbQueryCount === 1 ? 'Query' : 'Queries'}</span>
+                </span>
+              )}
+
+              {span.cacheHit !== undefined && (
+                <span style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  fontSize: 11,
+                  fontWeight: 600,
+                  color: span.cacheHit ? 'var(--success)' : 'var(--text-muted)',
+                  background: span.cacheHit ? 'var(--success-bg)' : 'var(--bg-surface)',
+                  padding: '2px 7px',
+                  borderRadius: 4,
+                  border: `1px solid ${span.cacheHit ? 'rgba(52,211,153,0.3)' : 'var(--border)'}`,
+                }}>
+                  <Zap size={11} />
+                  <span>{span.cacheHit ? 'Cache HIT' : 'Cache MISS'}</span>
+                </span>
+              )}
+
+              {span.errorType && (
+                <span style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  fontSize: 11,
+                  fontWeight: 600,
+                  color: 'var(--danger)',
+                  background: 'var(--danger-bg)',
+                  padding: '2px 7px',
+                  borderRadius: 4,
+                  border: '1px solid rgba(239,68,68,0.3)',
+                }}>
+                  <AlertTriangle size={11} />
+                  <span>{span.errorType}</span>
+                </span>
+              )}
             </div>
           )}
         </div>
@@ -1077,6 +1136,59 @@ export default function TraceDetailPage() {
                   <span style={{ color: 'var(--text-secondary)', fontSize: 12 }}>
                     Methods / Operations
                   </span>
+                </div>
+              </div>
+
+              {/* User Tracking & Action Card (v2.1) */}
+              <div style={{
+                background: 'var(--bg-surface)',
+                border: '1px solid var(--border)',
+                borderRadius: 'var(--radius-md)',
+                padding: '10px 14px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 5,
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  <User size={13} style={{ color: '#a855f7' }} />
+                  <span>User &amp; Action</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 1 }}>
+                  <span style={{
+                    fontFamily: "'JetBrains Mono', monospace",
+                    fontSize: 12,
+                    fontWeight: 600,
+                    color: 'var(--text-primary)',
+                  }}>
+                    {trace.userId || 'system / anonymous'}
+                  </span>
+                  {trace.actionType && (
+                    <span style={{
+                      fontSize: 10,
+                      fontWeight: 700,
+                      padding: '1px 6px',
+                      borderRadius: 4,
+                      background: 'rgba(168, 85, 247, 0.15)',
+                      color: '#a855f7',
+                      border: '1px solid rgba(168, 85, 247, 0.3)',
+                    }}>
+                      {trace.actionType}
+                    </span>
+                  )}
+                  {trace.correlationId && (
+                    <span style={{
+                      fontSize: 10.5,
+                      color: 'var(--text-muted)',
+                      fontFamily: "'JetBrains Mono', monospace",
+                      background: 'var(--bg-card)',
+                      padding: '1px 5px',
+                      borderRadius: 3,
+                      border: '1px solid var(--border)',
+                    }} title={`Correlation ID: ${trace.correlationId}`}>
+                      <Hash size={10} style={{ display: 'inline', marginRight: 2 }} />
+                      {trace.correlationId.slice(0, 12)}…
+                    </span>
+                  )}
                 </div>
               </div>
             </div>

@@ -29,6 +29,7 @@ import java.time.Instant;
         @Index(name = "idx_as_class",       columnList = "class_name"),
         @Index(name = "idx_as_method",      columnList = "method_name"),
         @Index(name = "idx_as_func_type",   columnList = "function_type"),
+        @Index(name = "idx_as_error_type",  columnList = "error_type"),
         @Index(name = "idx_as_created_at",  columnList = "created_at")
     }
 )
@@ -86,6 +87,16 @@ public class AuditSpan {
 
     @Column(name = "exception_stack_trace", columnDefinition = "TEXT")
     private String exceptionStackTrace;
+
+    // ── Span Enrichment (v2.1) ─────────────────────────────────────────────────
+    @Column(name = "db_query_count")
+    private Integer dbQueryCount;
+
+    @Column(name = "cache_hit")
+    private Boolean cacheHit;
+
+    @Column(name = "error_type", length = 100)
+    private String errorType;
 
     // ── Timing ────────────────────────────────────────────────────────────────
     @Column(name = "duration_ms")

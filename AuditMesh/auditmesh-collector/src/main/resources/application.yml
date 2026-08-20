@@ -12,12 +12,13 @@ spring:
     password: ${DB_PASSWORD:9nATo#3XJIkV@%V&tvcDq6@PI01}
     driver-class-name: org.postgresql.Driver
     hikari:
-      minimum-idle: 5
-      maximum-pool-size: 20
-      idle-timeout: 30000
+      minimum-idle: 2
+      maximum-pool-size: 10
+      idle-timeout: 10000
       pool-name: AuditMeshHikariPool
       connection-timeout: 20000
-      max-lifetime: 1800000
+      max-lifetime: 900000       # Lower max-lifetime to 15 minutes
+      validation-timeout: 3000   # Timeout for connection validation
 
   # ── JPA ───────────────────────────────────────────────────────────────────
   jpa:
@@ -36,24 +37,45 @@ spring:
         show_sql: false
     open-in-view: false
 
-  # ── Schema Init ───────────────────────────────────────────────────────────
+  # ── Schema + Data Init ────────────────────────────────────────────────────
   sql:
     init:
       mode: always
       schema-locations: classpath:schema.sql
-      continue-on-error: true      # Schema already exists on restart
+      data-locations: classpath:data.sql
+      continue-on-error: true      # Schema/data already exists on restart
 
-  # ── Kafka (optional transport) ────────────────────────────────────────────
+  # ── Kafka (primary audit transport) ──────────────────────────────────────
   kafka:
     bootstrap-servers: ${KAFKA_SERVERS:localhost:9092}
     consumer:
       group-id: auditmesh-collector
       auto-offset-reset: earliest
+      enable-auto-commit: false     # Manual acknowledgment mode
+      max-poll-records: 500
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
       properties:
         spring.json.trusted.packages: "com.auditmesh.*"
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
     enabled: ${KAFKA_ENABLED:false}   # Set to true to activate Kafka ingestion
+
+# ── AuditMesh Kafka Config ────────────────────────────────────────────────
+auditmesh:
+  kafka:
+    topic: ${KAFKA_TOPIC:auditmesh-events}
+    fallback-http-enabled: ${KAFKA_FALLBACK_HTTP:true}
+    consumer:
+      concurrency: ${KAFKA_CONCURRENCY:3}
+      max-poll-records: 500
+  security:
+    jwt:
+      secret: ${JWT_SECRET:AuditMeshV2SecretKey2024!!ChangeInProduction!!SecureKey}
+      access-token-expiry-ms: ${JWT_ACCESS_EXPIRY_MS:900000}    # 15 minutes
+      refresh-token-expiry-ms: ${JWT_REFRESH_EXPIRY_MS:604800000} # 7 days
+      issuer: auditmesh-collector
 
   # ── Scheduling ────────────────────────────────────────────────────────────
   task:

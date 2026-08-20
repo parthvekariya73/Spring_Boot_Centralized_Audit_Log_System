@@ -128,8 +128,11 @@ export default function Sidebar() {
 
       {/* Footer */}
       <div style={{
-        padding: '12px 20px',
+        padding: '14px 16px',
         borderTop: '1px solid var(--border)',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '8px',
       }}>
         <div style={{
           fontSize: 11,
@@ -137,14 +140,14 @@ export default function Sidebar() {
           display: 'flex',
           alignItems: 'center',
           gap: 6,
-          fontWeight: 400,
+          fontWeight: 500,
         }}>
           <div style={{
             width: 6, height: 6, borderRadius: '50%',
             background: 'var(--success)',
             boxShadow: '0 0 6px var(--success)',
           }} />
-          Collector connected
+          <span>Collector v2.1 • Online</span>
         </div>
       </div>
     </aside>

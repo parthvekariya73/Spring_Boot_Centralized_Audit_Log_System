@@ -5,7 +5,7 @@ import com.auditmesh.starter.context.TraceContext;
 import com.auditmesh.starter.context.TraceInfo;
 import com.auditmesh.starter.model.AuditEvent;
 import com.auditmesh.starter.model.EventType;
-import com.auditmesh.starter.queue.AsyncBatchAuditPublisher;
+import com.auditmesh.starter.queue.AuditPublisher;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -37,10 +37,10 @@ public class AuditMeshFilter extends OncePerRequestFilter {
 
     private static final Logger log = LoggerFactory.getLogger(AuditMeshFilter.class);
 
-    private final AsyncBatchAuditPublisher publisher;
+    private final AuditPublisher publisher;
     private final AuditMeshProperties properties;
 
-    public AuditMeshFilter(AsyncBatchAuditPublisher publisher, AuditMeshProperties properties) {
+    public AuditMeshFilter(AuditPublisher publisher, AuditMeshProperties properties) {
         this.publisher = publisher;
         this.properties = properties;
     }

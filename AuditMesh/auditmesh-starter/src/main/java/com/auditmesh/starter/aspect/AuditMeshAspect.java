@@ -14,7 +14,7 @@ import com.auditmesh.starter.context.TraceContext;
 import com.auditmesh.starter.context.TraceInfo;
 import com.auditmesh.starter.model.AuditEvent;
 import com.auditmesh.starter.model.EventType;
-import com.auditmesh.starter.queue.AsyncBatchAuditPublisher;
+import com.auditmesh.starter.queue.AuditPublisher;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
@@ -48,11 +48,11 @@ public class AuditMeshAspect {
     private static final Logger log = Logger.getLogger(AuditMeshAspect.class.getName());
     private static final int MAX_STACK_DEPTH = 50;
 
-    private final AsyncBatchAuditPublisher publisher;
+    private final AuditPublisher publisher;
     private final AuditMeshProperties properties;
     private final ObjectMapper objectMapper;
 
-    public AuditMeshAspect(AsyncBatchAuditPublisher publisher, AuditMeshProperties properties) {
+    public AuditMeshAspect(AuditPublisher publisher, AuditMeshProperties properties) {
         this.publisher = publisher;
         this.properties = properties;
         this.objectMapper = new ObjectMapper()

@@ -25,5 +25,11 @@ public class TraceTreeDto {
     private String  createdAt;
     private String  requestBody;
     private String  responseBody;
+    private String  userId;
+    private String  sessionId;
+    private String  correlationId;
+    private String  actionType;
+    private String  resourceType;
+    private Boolean isError;
     private List<SpanNodeDto> rootSpans;
 }

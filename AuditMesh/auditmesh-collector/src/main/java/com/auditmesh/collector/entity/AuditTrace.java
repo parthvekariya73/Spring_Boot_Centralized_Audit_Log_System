@@ -36,7 +36,11 @@ import java.util.Map;
         @Index(name = "idx_at_instance_id", columnList = "instance_id"),
         @Index(name = "idx_at_env",         columnList = "environment"),
         @Index(name = "idx_at_duration",    columnList = "duration_ms"),
-        @Index(name = "idx_at_method",      columnList = "http_method")
+        @Index(name = "idx_at_method",      columnList = "http_method"),
+        @Index(name = "idx_at_is_error",    columnList = "is_error"),
+        @Index(name = "idx_at_user_id",     columnList = "user_id"),
+        @Index(name = "idx_at_action_type", columnList = "action_type"),
+        @Index(name = "idx_at_corr_id",     columnList = "correlation_id")
     }
 )
 @Data
@@ -83,6 +87,26 @@ public class AuditTrace {
 
     @Column(name = "response_body", columnDefinition = "TEXT")
     private String responseBody;
+
+    // ── User / Session Tracking (v2.1) ─────────────────────────────────────────
+    @Column(name = "user_id", length = 100)
+    private String userId;
+
+    @Column(name = "session_id", length = 100)
+    private String sessionId;
+
+    @Column(name = "correlation_id", length = 100)
+    private String correlationId;
+
+    @Column(name = "action_type", length = 50)
+    private String actionType;
+
+    @Column(name = "resource_type", length = 150)
+    private String resourceType;
+
+    // ── Derived Error Flag ─────────────────────────────────────────────────────
+    @Column(name = "is_error", nullable = false)
+    private boolean isError = false;
 
     // ── Timing ─────────────────────────────────────────────────────────────────
     @Column(name = "duration_ms")

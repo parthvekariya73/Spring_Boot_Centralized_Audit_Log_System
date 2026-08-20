@@ -3,7 +3,7 @@ package com.auditmesh.starter.scheduler;
 import com.auditmesh.starter.config.AuditMeshProperties;
 import com.auditmesh.starter.model.AuditEvent;
 import com.auditmesh.starter.model.EventType;
-import com.auditmesh.starter.queue.AsyncBatchAuditPublisher;
+import com.auditmesh.starter.queue.AuditPublisher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.event.ContextRefreshedEvent;
@@ -20,10 +20,10 @@ public class HeartbeatScheduler {
 
     private static final Logger log = LoggerFactory.getLogger(HeartbeatScheduler.class);
 
-    private final AsyncBatchAuditPublisher publisher;
+    private final AuditPublisher publisher;
     private final AuditMeshProperties properties;
 
-    public HeartbeatScheduler(AsyncBatchAuditPublisher publisher, AuditMeshProperties properties) {
+    public HeartbeatScheduler(AuditPublisher publisher, AuditMeshProperties properties) {
         this.publisher  = publisher;
         this.properties = properties;
     }

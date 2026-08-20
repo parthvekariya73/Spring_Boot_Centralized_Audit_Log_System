@@ -24,7 +24,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * protection. Events are batched and flushed to the AuditMesh Collector via HTTP POST
  * (or Kafka when {@code auditmesh.audit.transport=KAFKA}).
  */
-public class AsyncBatchAuditPublisher {
+public class AsyncBatchAuditPublisher implements AuditPublisher {
 
     private static final Logger log = LoggerFactory.getLogger(AsyncBatchAuditPublisher.class);
 

@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { instancesApi, type ApplicationInstance } from '../api';
+import { useAuth } from '../context/AuthContext';
 import {
   Server, Wifi, WifiOff, RefreshCw, Trash2, Search,
   Activity, Copy, Check, ArrowRight, ShieldCheck,
@@ -207,9 +208,11 @@ function CustomDropdown<T extends string>({
 function InstanceCard({
   instance,
   onDeregister,
+  canDeregister = true,
 }: {
   instance: ApplicationInstance;
   onDeregister: (instance: ApplicationInstance) => void;
+  canDeregister?: boolean;
 }) {
   const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
@@ -526,11 +529,17 @@ function InstanceCard({
           <button
             id={`btn-deregister-${instance.instanceId?.slice(0, 8)}`}
             className="btn btn-ghost btn-icon btn-sm"
-            title="Deregister / Remove instance"
-            onClick={() => onDeregister(instance)}
-            style={{ color: 'var(--text-muted)', padding: 5 }}
-            onMouseEnter={e => e.currentTarget.style.color = 'var(--danger)'}
-            onMouseLeave={e => e.currentTarget.style.color = 'var(--text-muted)'}
+            title={canDeregister ? "Deregister / Remove instance" : "Requires OPERATOR or ADMIN role to deregister instances"}
+            disabled={!canDeregister}
+            onClick={() => canDeregister && onDeregister(instance)}
+            style={{
+              color: 'var(--text-muted)',
+              padding: 5,
+              opacity: canDeregister ? 1 : 0.35,
+              cursor: canDeregister ? 'pointer' : 'not-allowed',
+            }}
+            onMouseEnter={e => { if (canDeregister) e.currentTarget.style.color = 'var(--danger)'; }}
+            onMouseLeave={e => { if (canDeregister) e.currentTarget.style.color = 'var(--text-muted)'; }}
           >
             <Trash2 size={13} />
           </button>
@@ -542,6 +551,7 @@ function InstanceCard({
 
 // ─── Instances Page ────────────────────────────────────────────────────────────
 export default function InstancesPage({ refreshKey }: { refreshKey: number }) {
+  const { isOperatorOrAdmin } = useAuth();
   const [instances, setInstances] = useState<ApplicationInstance[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -1003,6 +1013,7 @@ export default function InstancesPage({ refreshKey }: { refreshKey: number }) {
                 key={instance.instanceId}
                 instance={instance}
                 onDeregister={handleDeregister}
+                canDeregister={isOperatorOrAdmin}
               />
             ))}
           </div>

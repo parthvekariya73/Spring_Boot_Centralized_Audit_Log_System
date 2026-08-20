@@ -28,6 +28,9 @@ public class SpanNodeDto {
     private String  exceptionStackTrace;
     private Long    durationMs;
     private Long    durationNanos;
+    private Integer dbQueryCount;
+    private Boolean cacheHit;
+    private String  errorType;
     private String  createdAt;
     private List<SpanNodeDto> children = new ArrayList<>();
 }

@@ -1,12 +1,32 @@
 server:
   port: 8086
 
+# ─── AuditMesh v2 Configuration ─────────────────────────────────────────────
+# All properties are under the 'auditmesh.audit' prefix.
+# Set transport=KAFKA to bypass HTTP flushing and stream directly to Kafka.
+# ─────────────────────────────────────────────────────────────────────────────
 auditmesh:
   audit:
     enabled: true
-    application-name: auditmesh-order-service
-    instance-id: order-instance-01
+    application-name: auditmesh-demo
+    application-version: 2.1.0
     environment: dev
-    collector-url: http://localhost:8085
-    batch-size: 50
-    flush-interval-ms: 250
+
+    # ── Transport: KAFKA (no HTTP flush to collector) ──────────────────────────
+    transport: KAFKA
+    kafka-bootstrap-servers: localhost:9092
+    kafka-topic: auditmesh-events
+
+    # ── Queue / Batching ───────────────────────────────────────────────────────
+    ring-buffer-size: 16384   # In-memory ring buffer capacity (must be power of 2)
+    batch-size: 200           # Max events drained per Kafka flush cycle
+    flush-interval-ms: 500    # How often (ms) the background flusher thread runs
+
+    # ── Body Capture (disable for high-throughput endpoints) ───────────────────
+    capture-request-body: false
+    capture-response-body: false
+    max-body-size-bytes: 10240
+
+    # ── Heartbeat ─────────────────────────────────────────────────────────────
+    heartbeat-enabled: true
+    heartbeat-interval-ms: 30000
