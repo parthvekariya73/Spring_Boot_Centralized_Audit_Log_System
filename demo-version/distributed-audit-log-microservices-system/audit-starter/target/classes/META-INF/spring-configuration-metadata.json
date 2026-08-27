@@ -1,0 +1,52 @@
+{
+  "groups": [
+    {
+      "name": "safephv.audit",
+      "type": "com.safephv.audit.config.SafephvAuditProperties",
+      "sourceType": "com.safephv.audit.config.SafephvAuditProperties"
+    }
+  ],
+  "properties": [
+    {
+      "name": "safephv.audit.application-name",
+      "type": "java.lang.String",
+      "sourceType": "com.safephv.audit.config.SafephvAuditProperties"
+    },
+    {
+      "name": "safephv.audit.batch-size",
+      "type": "java.lang.Integer",
+      "sourceType": "com.safephv.audit.config.SafephvAuditProperties"
+    },
+    {
+      "name": "safephv.audit.collector-url",
+      "type": "java.lang.String",
+      "sourceType": "com.safephv.audit.config.SafephvAuditProperties"
+    },
+    {
+      "name": "safephv.audit.enabled",
+      "type": "java.lang.Boolean",
+      "sourceType": "com.safephv.audit.config.SafephvAuditProperties"
+    },
+    {
+      "name": "safephv.audit.environment",
+      "type": "java.lang.String",
+      "sourceType": "com.safephv.audit.config.SafephvAuditProperties"
+    },
+    {
+      "name": "safephv.audit.flush-interval-ms",
+      "type": "java.lang.Long",
+      "sourceType": "com.safephv.audit.config.SafephvAuditProperties"
+    },
+    {
+      "name": "safephv.audit.instance-id",
+      "type": "java.lang.String",
+      "sourceType": "com.safephv.audit.config.SafephvAuditProperties"
+    },
+    {
+      "name": "safephv.audit.queue-capacity",
+      "type": "java.lang.Integer",
+      "sourceType": "com.safephv.audit.config.SafephvAuditProperties"
+    }
+  ],
+  "hints": []
+}

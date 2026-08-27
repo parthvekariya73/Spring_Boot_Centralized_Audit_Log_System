@@ -82,9 +82,9 @@ public class ApplicationInstanceEntity {
     @Column(name = "avg_response_ms")
     private Double avgResponseMs = 0.0;
 
-    // ── Custom Tags (JSONB) ────────────────────────────────────────────────────
+    // ── Custom Tags (JSON) ─────────────────────────────────────────────────────
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "tags", columnDefinition = "jsonb")
+    @Column(name = "tags")
     private Map<String, String> tags;
 
     public ApplicationInstanceEntity(String instanceId, String applicationName, String environment) {

@@ -9,6 +9,7 @@ auditmesh:
   audit:
     enabled: true
     application-name: auditmesh-demo
+    instance-id: demo-instance-01
     application-version: 2.1.0
     environment: dev
 
@@ -30,3 +31,7 @@ auditmesh:
     # ── Heartbeat ─────────────────────────────────────────────────────────────
     heartbeat-enabled: true
     heartbeat-interval-ms: 30000
+
+logging:
+  level:
+    com.auditmesh: DEBUG

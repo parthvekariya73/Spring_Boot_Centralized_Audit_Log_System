@@ -29,7 +29,7 @@ import java.util.UUID;
 public class AuditLogImport {
 
     @Id
-    @Column(name = "id", columnDefinition = "uuid", updatable = false, nullable = false)
+    @Column(name = "id", updatable = false, nullable = false)
     private UUID id = UUID.randomUUID();
 
     @Column(name = "application_name", length = 200)

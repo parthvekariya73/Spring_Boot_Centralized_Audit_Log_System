@@ -119,9 +119,9 @@ public class AuditTrace {
     @Column(name = "error_count")
     private Integer errorCount = 0;
 
-    // ── Custom Tags (JSONB) ────────────────────────────────────────────────────
+    // ── Custom Tags (JSON) ─────────────────────────────────────────────────────
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "tags", columnDefinition = "jsonb")
+    @Column(name = "tags")
     private Map<String, String> tags;
 
     // ── Relationships ──────────────────────────────────────────────────────────

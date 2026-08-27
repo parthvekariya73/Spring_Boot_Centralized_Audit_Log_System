@@ -1,9 +1,6 @@
 package com.auditmesh.collector.repository;
 
 import com.auditmesh.collector.entity.AuditTrace;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
@@ -57,12 +54,12 @@ public interface AuditTraceRepository extends JpaRepository<AuditTrace, String>,
 
     /** Error rate by hour (last 24h). */
     @Query(value = """
-            SELECT date_trunc('hour', created_at) as hour,
+            SELECT DATE_FORMAT(created_at, '%Y-%m-%d %H:00:00') as hour,
                    COUNT(*) as total,
                    SUM(CASE WHEN status_code >= 400 THEN 1 ELSE 0 END) as errors
             FROM audit_trace
             WHERE created_at >= :since
-            GROUP BY date_trunc('hour', created_at)
+            GROUP BY DATE_FORMAT(created_at, '%Y-%m-%d %H:00:00')
             ORDER BY hour ASC
             """, nativeQuery = true)
     List<Object[]> findHourlyStats(@Param("since") Instant since);
@@ -85,10 +82,10 @@ public interface AuditTraceRepository extends JpaRepository<AuditTrace, String>,
                 WHEN status_code < 400 THEN '3xx'
                 WHEN status_code < 500 THEN '4xx'
                 ELSE '5xx'
-            END as range, COUNT(*) as count
+            END as `range`, COUNT(*) as count
             FROM audit_trace
             WHERE application_name = :appName
-            GROUP BY range
+            GROUP BY `range`
             """, nativeQuery = true)
     List<Object[]> findStatusDistribution(@Param("appName") String applicationName);
 

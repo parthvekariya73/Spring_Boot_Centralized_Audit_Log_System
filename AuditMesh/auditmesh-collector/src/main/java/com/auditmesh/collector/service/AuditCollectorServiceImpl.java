@@ -31,13 +31,16 @@ import java.util.stream.Collectors;
 /**
  * AuditMesh v2 — Core collector service implementation.
  *
- * <p>Key performance improvements & production standards:
+ * <p>
+ * Key performance improvements & production standards:
  * <ul>
- *   <li>Bulk inserts via {@code saveAll()} — 1 round-trip per batch</li>
- *   <li>Batch instance stat updates — zero N+1 database calls</li>
- *   <li>Native SQL for analytics — server-side aggregation</li>
- *   <li>Subquery specification to filter out traces from soft-deleted instances</li>
- *   <li>User tracking & span enrichment (userId, actionType, dbQueryCount, etc.)</li>
+ * <li>Bulk inserts via {@code saveAll()} — 1 round-trip per batch</li>
+ * <li>Batch instance stat updates — zero N+1 database calls</li>
+ * <li>Native SQL for analytics — server-side aggregation</li>
+ * <li>Subquery specification to filter out traces from soft-deleted
+ * instances</li>
+ * <li>User tracking & span enrichment (userId, actionType, dbQueryCount,
+ * etc.)</li>
  * </ul>
  */
 @Slf4j
@@ -45,8 +48,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class AuditCollectorServiceImpl implements AuditCollectorService {
 
-    private final AuditTraceRepository          traceRepository;
-    private final AuditSpanRepository           spanRepository;
+    private final AuditTraceRepository traceRepository;
+    private final AuditSpanRepository spanRepository;
     private final ApplicationInstanceRepository instanceRepository;
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -70,7 +73,8 @@ public class AuditCollectorServiceImpl implements AuditCollectorService {
             }
         }
 
-        if (dataEvents.isEmpty()) return;
+        if (dataEvents.isEmpty())
+            return;
 
         // Group by traceId
         Map<String, List<AuditEventDto>> byTrace = dataEvents.stream()
@@ -78,7 +82,7 @@ public class AuditCollectorServiceImpl implements AuditCollectorService {
                 .collect(Collectors.groupingBy(AuditEventDto::getTraceId));
 
         List<AuditTrace> tracesToSave = new ArrayList<>();
-        List<AuditSpan>  spansToSave  = new ArrayList<>();
+        List<AuditSpan> spansToSave = new ArrayList<>();
 
         // Pre-load existing traces in bulk to avoid duplicate INSERT
         Set<String> existingTraceIds = new HashSet<>(traceRepository.findAllById(byTrace.keySet())
@@ -193,15 +197,15 @@ public class AuditCollectorServiceImpl implements AuditCollectorService {
     @Override
     @Transactional
     public void processHeartbeat(AuditEventDto event) {
-        if (event.getInstanceId() == null || event.getApplicationName() == null) return;
+        if (event.getInstanceId() == null || event.getApplicationName() == null)
+            return;
 
         ApplicationInstanceEntity instance = instanceRepository.findById(event.getInstanceId())
                 .orElseGet(() -> new ApplicationInstanceEntity(
                         event.getInstanceId(),
                         event.getApplicationName(),
                         event.getApplicationVersion(),
-                        event.getEnvironment()
-                ));
+                        event.getEnvironment()));
         instance.setApplicationVersion(event.getApplicationVersion());
         instance.setLastHeartbeat(Instant.now());
         instance.markActive(); // Reactivates instance if previously deleted
@@ -217,7 +221,8 @@ public class AuditCollectorServiceImpl implements AuditCollectorService {
                         && "HTTP_REQUEST".equalsIgnoreCase(e.getEventType()))
                 .toList();
 
-        if (httpEvents.isEmpty()) return;
+        if (httpEvents.isEmpty())
+            return;
 
         Set<String> instanceIds = httpEvents.stream()
                 .map(AuditEventDto::getInstanceId)
@@ -228,17 +233,17 @@ public class AuditCollectorServiceImpl implements AuditCollectorService {
 
         Instant now = Instant.now();
         for (AuditEventDto e : httpEvents) {
-            ApplicationInstanceEntity inst = existingMap.computeIfAbsent(e.getInstanceId(), id ->
-                    new ApplicationInstanceEntity(
+            ApplicationInstanceEntity inst = existingMap.computeIfAbsent(e.getInstanceId(),
+                    id -> new ApplicationInstanceEntity(
                             id,
                             e.getApplicationName(),
                             e.getApplicationVersion() != null ? e.getApplicationVersion() : "1.0.0",
-                            e.getEnvironment() != null ? e.getEnvironment() : "dev"
-                    )
-            );
+                            e.getEnvironment() != null ? e.getEnvironment() : "dev"));
             inst.setApplicationName(e.getApplicationName());
-            if (e.getApplicationVersion() != null) inst.setApplicationVersion(e.getApplicationVersion());
-            if (e.getEnvironment() != null) inst.setEnvironment(e.getEnvironment());
+            if (e.getApplicationVersion() != null)
+                inst.setApplicationVersion(e.getApplicationVersion());
+            if (e.getEnvironment() != null)
+                inst.setEnvironment(e.getEnvironment());
             inst.setLastHeartbeat(now);
             inst.markActive();
             inst.setRequestCount((inst.getRequestCount() == null ? 0L : inst.getRequestCount()) + 1);
@@ -258,12 +263,12 @@ public class AuditCollectorServiceImpl implements AuditCollectorService {
     @Transactional(readOnly = true)
     public Page<TraceTreeDto> searchTraces(SearchRequestDto request) {
         Sort.Direction direction = "ASC".equalsIgnoreCase(request.getSortDir())
-                ? Sort.Direction.ASC : Sort.Direction.DESC;
+                ? Sort.Direction.ASC
+                : Sort.Direction.DESC;
         Pageable pageable = PageRequest.of(
                 request.getPage(),
                 request.getSize(),
-                Sort.by(direction, request.getSortBy())
-        );
+                Sort.by(direction, request.getSortBy()));
 
         Specification<AuditTrace> spec = buildSearchSpec(request);
         Page<AuditTrace> tracePage = traceRepository.findAll(spec, pageable);
@@ -281,21 +286,24 @@ public class AuditCollectorServiceImpl implements AuditCollectorService {
 
             // WHERE clause: Exclude traces belonging to soft-deleted instances
             Subquery<String> deletedInstancesSubquery = query.subquery(String.class);
-            Root<ApplicationInstanceEntity> instanceRoot = deletedInstancesSubquery.from(ApplicationInstanceEntity.class);
+            Root<ApplicationInstanceEntity> instanceRoot = deletedInstancesSubquery
+                    .from(ApplicationInstanceEntity.class);
             deletedInstancesSubquery.select(instanceRoot.get("instanceId"))
                     .where(cb.or(
                             cb.isNotNull(instanceRoot.get("deletedAt")),
                             cb.equal(cb.upper(instanceRoot.get("status")), "DELETED"),
-                            cb.equal(instanceRoot.get("statusCode"), 9)
-                    ));
+                            cb.equal(instanceRoot.get("statusCode"), 9)));
             predicates.add(cb.not(root.get("instanceId").in(deletedInstancesSubquery)));
 
             if (notBlank(req.getTraceId()))
-                predicates.add(cb.like(cb.lower(root.get("traceId")), "%" + req.getTraceId().trim().toLowerCase() + "%"));
+                predicates
+                        .add(cb.like(cb.lower(root.get("traceId")), "%" + req.getTraceId().trim().toLowerCase() + "%"));
             if (notBlank(req.getApplicationName()))
-                predicates.add(cb.like(cb.lower(root.get("applicationName")), "%" + req.getApplicationName().trim().toLowerCase() + "%"));
+                predicates.add(cb.like(cb.lower(root.get("applicationName")),
+                        "%" + req.getApplicationName().trim().toLowerCase() + "%"));
             if (notBlank(req.getInstanceId()))
-                predicates.add(cb.like(cb.lower(root.get("instanceId")), "%" + req.getInstanceId().trim().toLowerCase() + "%"));
+                predicates.add(cb.like(cb.lower(root.get("instanceId")),
+                        "%" + req.getInstanceId().trim().toLowerCase() + "%"));
             if (notBlank(req.getEnvironment()))
                 predicates.add(cb.equal(cb.lower(root.get("environment")), req.getEnvironment().trim().toLowerCase()));
             if (notBlank(req.getHttpMethod()))
@@ -307,9 +315,11 @@ public class AuditCollectorServiceImpl implements AuditCollectorService {
             if (notBlank(req.getActionType()))
                 predicates.add(cb.equal(cb.upper(root.get("actionType")), req.getActionType().trim().toUpperCase()));
             if (notBlank(req.getCorrelationId()))
-                predicates.add(cb.like(cb.lower(root.get("correlationId")), "%" + req.getCorrelationId().trim().toLowerCase() + "%"));
+                predicates.add(cb.like(cb.lower(root.get("correlationId")),
+                        "%" + req.getCorrelationId().trim().toLowerCase() + "%"));
             if (notBlank(req.getResourceType()))
-                predicates.add(cb.like(cb.lower(root.get("resourceType")), "%" + req.getResourceType().trim().toLowerCase() + "%"));
+                predicates.add(cb.like(cb.lower(root.get("resourceType")),
+                        "%" + req.getResourceType().trim().toLowerCase() + "%"));
             if (req.getIsError() != null)
                 predicates.add(cb.equal(root.get("isError"), req.getIsError()));
             if (req.getStatusCode() != null)
@@ -372,8 +382,7 @@ public class AuditCollectorServiceImpl implements AuditCollectorService {
     public List<ApplicationInstanceEntity> getActiveInstances() {
         return instanceRepository.findAll((root, query, cb) -> cb.and(
                 cb.isNull(root.get("deletedAt")),
-                cb.notEqual(cb.upper(root.get("status")), "DELETED")
-        ));
+                cb.notEqual(cb.upper(root.get("status")), "DELETED")));
     }
 
     /** Mark instances offline if no heartbeat in last 2 minutes. */
@@ -401,7 +410,7 @@ public class AuditCollectorServiceImpl implements AuditCollectorService {
     @Override
     @Transactional(readOnly = true)
     public AnalyticsSummaryDto getAnalyticsSummary(String applicationName) {
-        long total  = applicationName != null
+        long total = applicationName != null
                 ? traceRepository.countByApplicationName(applicationName)
                 : traceRepository.count();
         long errors = applicationName != null
@@ -411,8 +420,8 @@ public class AuditCollectorServiceImpl implements AuditCollectorService {
                 ? traceRepository.averageDurationMsByApp(applicationName)
                 : traceRepository.averageDurationMs();
         long activeInstances = instanceRepository.findByStatus("ACTIVE").size();
-        long totalInstances  = instanceRepository.count();
-        double errorRate     = total > 0 ? (errors * 100.0 / total) : 0.0;
+        long totalInstances = instanceRepository.count();
+        double errorRate = total > 0 ? (errors * 100.0 / total) : 0.0;
 
         List<EndpointStatDto> topSlow = getTopSlowEndpoints(5);
 
@@ -426,10 +435,10 @@ public class AuditCollectorServiceImpl implements AuditCollectorService {
         Instant since = Instant.now().minus(24, ChronoUnit.HOURS);
         List<Object[]> rows = traceRepository.findHourlyStats(since);
         return rows.stream().map(row -> {
-            String hour  = row[0].toString();
-            long   total = ((Number) row[1]).longValue();
-            long   errs  = ((Number) row[2]).longValue();
-            double rate  = total > 0 ? errs * 100.0 / total : 0.0;
+            String hour = row[0].toString();
+            long total = ((Number) row[1]).longValue();
+            long errs = ((Number) row[2]).longValue();
+            double rate = total > 0 ? errs * 100.0 / total : 0.0;
             return new HourlyStatDto(hour, total, errs, rate);
         }).collect(Collectors.toList());
     }
@@ -443,8 +452,7 @@ public class AuditCollectorServiceImpl implements AuditCollectorService {
                 (String) row[1],
                 ((Number) row[2]).longValue(),
                 ((Number) row[3]).doubleValue(),
-                ((Number) row[4]).longValue()
-        )).collect(Collectors.toList());
+                ((Number) row[4]).longValue())).collect(Collectors.toList());
     }
 
     // ─────────────────────────────────────────────────────────────────────────

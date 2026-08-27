@@ -106,13 +106,6 @@ export default function LoginPage() {
           }}>
             AuditMesh v2
           </h1>
-          <p style={{
-            fontSize: '13.5px',
-            color: 'var(--text-muted)',
-            margin: 0,
-          }}>
-            Sign in to access distributed audit telemetry & security
-          </p>
         </div>
 
         {/* Error Alert */}

@@ -217,22 +217,6 @@ export default function TraceExplorer({ refreshKey }: { refreshKey: number }) {
         </div>
 
         <div className="flex gap-2" style={{ alignItems: 'center' }}>
-          {/* Quick Error Only Filter Toggle */}
-          <button
-            id="btn-quick-error-toggle"
-            className={`btn btn-sm ${filters.isError ? 'btn-danger' : 'btn-ghost'}`}
-            onClick={() => {
-              const nextVal = !filters.isError ? true : undefined;
-              setFilters(prev => ({ ...prev, isError: nextVal }));
-              setDraftFilters(prev => ({ ...prev, isError: nextVal }));
-              setPage(0);
-            }}
-            style={{ gap: 6, fontSize: '12px' }}
-          >
-            <AlertTriangle size={13} />
-            <span>Errors Only</span>
-          </button>
-
           {/* Filters toggle button */}
           <button
             id="btn-toggle-filters"
@@ -255,41 +239,16 @@ export default function TraceExplorer({ refreshKey }: { refreshKey: number }) {
       <div className={`filter-panel-wrapper ${showFilters ? 'open' : 'closed'}`}>
         <div className="glass-card" style={{ padding: 20, marginBottom: 18 }}>
           <form onSubmit={handleApplyFilters}>
-            {/* Filter panel header */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: activeFilterList.length > 0 ? 12 : 16 }}>
-              <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 8 }}>
+            {/* Header / Title */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <SlidersHorizontal size={14} color="var(--primary-light)" />
-                <span>Search Filters</span>
-                {activeFilterCount > 0 ? (
+                <span style={{ fontWeight: 600 }}>Search Filters</span>
+                {activeFilterCount > 0 && (
                   <span className="filter-active-pill">
                     {activeFilterCount} Active
                   </span>
-                ) : (
-                  <span style={{ fontSize: 11.5, color: 'var(--text-muted)', fontWeight: 400 }}>
-                    (Supports user tracking, action types, and correlation IDs)
-                  </span>
                 )}
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <button
-                  type="button"
-                  id="btn-clear-filters"
-                  className="btn btn-ghost btn-sm"
-                  onClick={clearFilters}
-                  style={{ color: activeFilterCount > 0 ? 'var(--danger)' : 'var(--text-muted)', fontSize: 12, gap: 4 }}
-                >
-                  <RotateCcw size={12} />
-                  Reset All
-                </button>
-                <button
-                  type="submit"
-                  id="btn-apply-filters"
-                  className="btn btn-primary btn-sm"
-                  style={{ gap: 6, fontWeight: 600, padding: '6px 14px' }}
-                >
-                  <Search size={13} />
-                  Apply Filters
-                </button>
               </div>
             </div>
 
